@@ -10,13 +10,25 @@ function getPrismaClient(): PrismaClient {
   const databaseUrl = process.env.DATABASE_URL || 'mysql://builder:builder@localhost:3306/placeholder'
 
   try {
-    // 解析 mysql://user:password@host:port/database
     const parsedUrl = new URL(databaseUrl)
     const host = parsedUrl.hostname
     const port = parsedUrl.port ? parseInt(parsedUrl.port) : 3306
     const user = parsedUrl.username
     const password = decodeURIComponent(parsedUrl.password)
-    const database = parsedUrl.pathname.substring(1) // 去掉开头的 /
+    const database = parsedUrl.pathname.substring(1)
+
+    const sslaccept = parsedUrl.searchParams.get('sslaccept')
+    const sslmode = parsedUrl.searchParams.get('sslmode')
+    const useSsl = host.includes('tidbcloud.com') ||
+                    sslaccept !== null ||
+                    sslmode !== null ||
+                    parsedUrl.searchParams.get('ssl') === 'true'
+
+    const sslConfig = useSsl
+      ? {
+          rejectUnauthorized: sslaccept !== 'accept_invalid_certs',
+        }
+      : undefined
 
     const adapter = new PrismaMariaDb({
       host,
@@ -26,6 +38,7 @@ function getPrismaClient(): PrismaClient {
       database,
       connectionLimit: 10,
       charset: 'utf8mb4',
+      ...(sslConfig ? { ssl: sslConfig } : {}),
     })
 
     return new PrismaClient({

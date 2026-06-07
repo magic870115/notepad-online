@@ -1,0 +1,64 @@
+datasource db {
+  provider = "mysql"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id        String   @id // Clerk User ID (例如 user_2dExxx)
+  email     String   @unique
+  name      String?
+  image     String?  @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  documents Document[] @relation("Owner")
+}
+
+model Document {
+  id          String    @id @default(cuid())
+  name        String
+  type        DocType   @default(FILE) // FOLDER 或 FILE
+  fileType    FileType? // word, excel, markdown, text (仅在 type 为 FILE 时有值)
+  parentId    String?
+  parent      Document? @relation("SubDocuments", fields: [parentId], references: [id], onDelete: Cascade)
+  children    Document[] @relation("SubDocuments")
+
+  ownerId     String
+  owner       User      @relation("Owner", fields: [ownerId], references: [id], onDelete: Cascade)
+
+  // 核心内容存储
+  contentJson String?   @db.LongText   // TipTap JSON, Excel JSON, Markdown String
+  yDocUpdate  Bytes?    @db.MediumBlob // Yjs 协作二进制状态包，用于防抖合并持久化
+
+  // 共享配置
+  isShared    Boolean   @default(false)
+  shareToken  String?   @unique
+  shareRole   ShareRole @default(VIEWER)
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([ownerId])
+  @@index([parentId])
+}
+
+enum DocType {
+  FOLDER
+  FILE
+}
+
+enum FileType {
+  word
+  excel
+  markdown
+  text
+}
+
+enum ShareRole {
+  VIEWER
+  COMMENTER
+  EDITOR
+}

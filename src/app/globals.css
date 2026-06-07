@@ -1,0 +1,501 @@
+@import "tailwindcss";
+@import 'bytemd/dist/index.css';
+@import 'handsontable/styles/handsontable.css';
+@import 'handsontable/styles/ht-theme-main.css';
+
+@theme {
+  --color-nd-bg: var(--color-bg);
+  --color-nd-surface: var(--color-surface);
+  --color-nd-text-primary: var(--color-text-primary);
+  --color-nd-text-secondary: var(--color-text-secondary);
+  --color-nd-text-tertiary: var(--color-text-tertiary);
+  --color-nd-border: var(--color-border);
+  --color-nd-border-light: var(--color-border-light);
+  --color-nd-hover: var(--color-hover);
+  --color-nd-active: var(--color-active);
+  --color-nd-accent: var(--color-accent);
+  --color-nd-accent-hover: var(--color-accent-hover);
+  --color-nd-accent-muted: var(--color-accent-muted);
+
+  --shadow-nd-sm: 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-nd-md: 0 4px 12px rgba(0,0,0,0.04);
+  --shadow-nd-lg: 0 8px 30px rgba(0,0,0,0.04);
+  --shadow-nd-xl: 0 12px 40px rgba(0,0,0,0.06);
+}
+
+:root {
+  --color-bg: oklch(0.97 0.008 260);
+  --color-surface: oklch(0.99 0.003 260);
+  --color-text-primary: oklch(0.25 0.015 270);
+  --color-text-secondary: oklch(0.48 0.02 270);
+  --color-text-tertiary: oklch(0.62 0.015 270);
+  --color-border: oklch(0.91 0.008 260);
+  --color-border-light: oklch(0.94 0.005 260);
+  --color-hover: oklch(0.95 0.01 265);
+  --color-active: oklch(0.92 0.015 265);
+  --color-accent: oklch(0.56 0.21 280);
+  --color-accent-hover: oklch(0.50 0.22 280);
+  --color-accent-muted: oklch(0.90 0.04 280);
+}
+
+.dark {
+  --color-bg: oklch(0.12 0.015 270);
+  --color-surface: oklch(0.16 0.015 270);
+  --color-text-primary: oklch(0.92 0.005 270);
+  --color-text-secondary: oklch(0.70 0.01 270);
+  --color-text-tertiary: oklch(0.52 0.01 270);
+  --color-border: oklch(0.24 0.015 270);
+  --color-border-light: oklch(0.20 0.015 270);
+  --color-hover: oklch(0.22 0.02 270);
+  --color-active: oklch(0.26 0.025 270);
+  --color-accent: oklch(0.68 0.18 280);
+  --color-accent-hover: oklch(0.72 0.19 280);
+  --color-accent-muted: oklch(0.22 0.05 280);
+}
+
+/* === Theme: Emerald (Sage Green) === */
+.theme-emerald {
+  --color-bg: oklch(0.97 0.01 140);
+  --color-surface: oklch(0.99 0.005 140);
+  --color-border: oklch(0.91 0.01 140);
+  --color-hover: oklch(0.94 0.015 140);
+  --color-accent: oklch(0.56 0.16 140);
+  --color-accent-hover: oklch(0.50 0.17 140);
+  --color-accent-muted: oklch(0.90 0.03 140);
+}
+.dark.theme-emerald {
+  --color-bg: oklch(0.12 0.01 140);
+  --color-surface: oklch(0.16 0.01 140);
+  --color-border: oklch(0.24 0.01 140);
+  --color-hover: oklch(0.20 0.015 140);
+  --color-accent: oklch(0.68 0.14 140);
+  --color-accent-hover: oklch(0.72 0.15 140);
+  --color-accent-muted: oklch(0.22 0.03 140);
+}
+
+/* === Theme: Amber (Warm Gold) === */
+.theme-amber {
+  --color-bg: oklch(0.97 0.015 75);
+  --color-surface: oklch(0.99 0.008 75);
+  --color-border: oklch(0.92 0.02 75);
+  --color-hover: oklch(0.94 0.025 75);
+  --color-accent: oklch(0.64 0.16 75);
+  --color-accent-hover: oklch(0.58 0.18 75);
+  --color-accent-muted: oklch(0.93 0.04 75);
+}
+.dark.theme-amber {
+  --color-bg: oklch(0.12 0.015 75);
+  --color-surface: oklch(0.16 0.015 75);
+  --color-border: oklch(0.24 0.02 75);
+  --color-hover: oklch(0.20 0.025 75);
+  --color-accent: oklch(0.72 0.14 75);
+  --color-accent-hover: oklch(0.76 0.16 75);
+  --color-accent-muted: oklch(0.23 0.04 75);
+}
+
+/* === Theme: Crimson (Rose Red) === */
+.theme-crimson {
+  --color-bg: oklch(0.97 0.01 20);
+  --color-surface: oklch(0.99 0.005 20);
+  --color-border: oklch(0.92 0.015 20);
+  --color-hover: oklch(0.94 0.02 20);
+  --color-accent: oklch(0.58 0.18 20);
+  --color-accent-hover: oklch(0.52 0.19 20);
+  --color-accent-muted: oklch(0.92 0.04 20);
+}
+.dark.theme-crimson {
+  --color-bg: oklch(0.12 0.01 20);
+  --color-surface: oklch(0.16 0.01 20);
+  --color-border: oklch(0.24 0.015 20);
+  --color-hover: oklch(0.20 0.02 20);
+  --color-accent: oklch(0.68 0.16 20);
+  --color-accent-hover: oklch(0.72 0.18 20);
+  --color-accent-muted: oklch(0.22 0.04 20);
+}
+
+/* === Theme: Midnight (Pure Flat Slate/Black) === */
+.theme-midnight {
+  --color-bg: oklch(0.98 0 0);
+  --color-surface: oklch(1 0 0);
+  --color-border: oklch(0.92 0 0);
+  --color-hover: oklch(0.95 0 0);
+  --color-accent: oklch(0.30 0 0);
+  --color-accent-hover: oklch(0.20 0 0);
+  --color-accent-muted: oklch(0.92 0 0);
+}
+.dark.theme-midnight {
+  --color-bg: oklch(0.08 0 0);
+  --color-surface: oklch(0.12 0 0);
+  --color-border: oklch(0.18 0 0);
+  --color-hover: oklch(0.15 0 0);
+  --color-accent: oklch(0.92 0 0);
+  --color-accent-hover: oklch(0.98 0 0);
+  --color-accent-muted: oklch(0.20 0 0);
+}
+
+.theme-midnight .editor-workspace-mesh::before,
+.dark.theme-midnight .editor-workspace-mesh::before {
+  background-image: none !important;
+}
+
+body {
+  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  height: 100vh;
+  background-color: var(--color-bg);
+  color: var(--color-text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: oklch(0.85 0.005 250);
+  border-radius: 2px;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: oklch(0.35 0.005 260);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: oklch(0.75 0.005 250);
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: oklch(0.45 0.005 260);
+}
+
+/* Breathing animation for sync badge */
+.animate-sync-pulse {
+  animation: syncPulse 3s ease-in-out infinite;
+}
+
+@keyframes syncPulse {
+  0%, 100% {
+    opacity: 0.6;
+    box-shadow: 0 0 0 0 oklch(0.60 0.18 250 / 0.15);
+  }
+  50% {
+    opacity: 1;
+    box-shadow: 0 0 0 4px oklch(0.60 0.18 250 / 0);
+  }
+}
+
+/* Paper shadow for word editor */
+.paper-shadow {
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.03),
+    0 2px 8px rgba(0, 0, 0, 0.04),
+    0 8px 24px rgba(0, 0, 0, 0.04);
+}
+
+.dark .paper-shadow {
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.2),
+    0 2px 8px rgba(0, 0, 0, 0.2),
+    0 8px 24px rgba(0, 0, 0, 0.2);
+}
+
+/* Segmented control slider */
+.segmented-slider {
+  transition: transform 300ms ease-out;
+}
+
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+/* Global keyframe animations */
+@keyframes expandIn {
+  from { opacity: 0; max-height: 0; }
+  to { opacity: 1; max-height: 2000px; }
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-4px); }
+  40% { transform: translateX(4px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(2px); }
+}
+
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.95) translateY(-4px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* === Markdown Rendering Overrides (GFM & Mermaid) === */
+.markdown-body {
+  font-family: inherit !important;
+  color: var(--color-text-primary) !important;
+}
+
+.markdown-body h1, .markdown-body h2, .markdown-body h3, .markdown-body h4 {
+  color: var(--color-text-primary) !important;
+  border-bottom: none !important;
+  font-weight: 600 !important;
+}
+
+.markdown-body p, .markdown-body li {
+  line-height: 1.8 !important;
+  color: var(--color-text-secondary) !important;
+}
+
+/* Beautiful GFM tables in OKLCH */
+.markdown-body table {
+  display: table !important;
+  width: 100% !important;
+  margin-top: 1.5rem !important;
+  margin-bottom: 1.5rem !important;
+  border-collapse: collapse !important;
+  border-radius: 8px !important;
+  overflow: hidden !important;
+  border: 1px solid var(--color-border) !important;
+}
+
+.markdown-body table th {
+  background-color: var(--color-hover) !important;
+  color: var(--color-text-primary) !important;
+  font-weight: 600 !important;
+  padding: 10px 16px !important;
+  border: 1px solid var(--color-border) !important;
+}
+
+.markdown-body table td {
+  padding: 10px 16px !important;
+  border: 1px solid var(--color-border-light) !important;
+  color: var(--color-text-secondary) !important;
+  background-color: var(--color-surface) !important;
+}
+
+.markdown-body table tr:nth-child(2n) td {
+  background-color: var(--color-bg) !important;
+}
+
+/* Beautiful code blocks */
+.markdown-body pre {
+  background-color: var(--color-bg) !important;
+  border: 1px solid var(--color-border) !important;
+  border-radius: 8px !important;
+  padding: 16px !important;
+  margin-top: 1.5rem !important;
+  margin-bottom: 1.5rem !important;
+  overflow-x: auto !important;
+}
+
+.markdown-body code {
+  font-family: var(--font-mono), 'JetBrains Mono', 'Fira Code', monospace !important;
+  font-size: 13px !important;
+  padding: 2px 6px !important;
+  border-radius: 4px !important;
+  background-color: var(--color-hover) !important;
+  color: var(--color-accent) !important;
+}
+
+.markdown-body pre code {
+  background-color: transparent !important;
+  padding: 0 !important;
+  color: var(--color-text-primary) !important;
+  font-size: 13px !important;
+}
+
+/* Mermaid flowcharts styling */
+.markdown-body .bytemd-mermaid {
+  background-color: var(--color-surface) !important;
+  border: 1px solid var(--color-border) !important;
+  border-radius: 8px !important;
+  padding: 20px !important;
+  display: flex !important;
+  justify-content: center !important;
+  margin-top: 1.5rem !important;
+  margin-bottom: 1.5rem !important;
+}
+
+/* Dark mode overrides for mermaid diagrams */
+.dark .markdown-body .bytemd-mermaid svg {
+  filter: invert(0.9) hue-rotate(180deg) brightness(1.2);
+}
+
+/* === ByteMD theme overrides === */
+.markdown-editor-container > div {
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+.bytemd {
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  border: none !important;
+  font-family: inherit !important;
+  background: var(--color-surface) !important;
+  color: var(--color-text-primary) !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+.bytemd-body {
+  display: flex !important;
+  flex-direction: row !important;
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+  height: auto !important;
+  overflow: hidden !important;
+}
+
+.bytemd-editor {
+  flex: 1 1 0% !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  background: var(--color-surface) !important;
+  color: var(--color-text-primary) !important;
+}
+
+.bytemd-editor .CodeMirror {
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+  height: auto !important;
+  background: var(--color-surface) !important;
+  color: var(--color-text-primary) !important;
+  font-family: var(--font-mono), 'JetBrains Mono', 'Fira Code', monospace !important;
+  font-size: 14px !important;
+}
+
+.bytemd-preview {
+  flex: 1 1 0% !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  overflow-y: auto !important;
+  background: var(--color-surface) !important;
+  color: var(--color-text-primary) !important;
+}
+
+.bytemd-split .bytemd-preview {
+  border-left-color: var(--color-border) !important;
+}
+
+.CodeMirror-cursor {
+  border-left-color: var(--color-accent) !important;
+}
+
+.CodeMirror-selected {
+  background: var(--color-accent-muted) !important;
+  opacity: 0.3;
+}
+
+.bytemd-editor .CodeMirror .CodeMirror-lines {
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 24px 40px !important;
+}
+
+.bytemd-editor .CodeMirror pre.CodeMirror-line,
+.bytemd-editor .CodeMirror pre.CodeMirror-line-like {
+  padding: 0 12px !important;
+}
+
+.bytemd-preview .markdown-body {
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 24px 40px !important;
+}
+
+/* === Handsontable theme overrides === */
+.ht-theme-nodepad .htCore {
+  font-family: inherit !important;
+  font-size: 14px !important;
+}
+
+.ht-theme-nodepad table {
+  background: var(--color-surface) !important;
+}
+
+.ht-theme-nodepad th {
+  background: var(--color-surface) !important;
+  color: var(--color-text-secondary) !important;
+  font-weight: 500 !important;
+  border-color: var(--color-border) !important;
+}
+
+.ht-theme-nodepad td {
+  color: var(--color-text-primary) !important;
+  border-color: var(--color-border-light) !important;
+}
+
+.ht-theme-nodepad .htDimmed {
+  color: var(--color-text-tertiary) !important;
+}
+
+/* === Breathtaking Mesh Gradient Workspace Backdrop === */
+.editor-workspace-mesh {
+  position: relative;
+  background-color: var(--color-bg);
+}
+
+.editor-workspace-mesh::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.9;
+  background-image: 
+    radial-gradient(at 10% 10%, oklch(0.60 0.22 280 / 0.16) 0px, transparent 60%),
+    radial-gradient(at 90% 90%, oklch(0.68 0.18 290 / 0.12) 0px, transparent 60%),
+    radial-gradient(at 50% 0%, oklch(0.56 0.21 270 / 0.10) 0px, transparent 55%);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.dark .editor-workspace-mesh::before {
+  opacity: 0.95;
+  background-image: 
+    radial-gradient(at 10% 10%, oklch(0.68 0.18 280 / 0.22) 0px, transparent 65%),
+    radial-gradient(at 90% 90%, oklch(0.68 0.18 290 / 0.16) 0px, transparent 60%),
+    radial-gradient(at 50% 0%, oklch(0.68 0.18 270 / 0.10) 0px, transparent 55%);
+}
+
+/* === Sidebar Glassmorphism & Color Upgrade === */
+.sidebar-glass {
+  background: var(--color-surface) !important;
+  border-right: 1px solid var(--color-border) !important;
+}
+
+.dark .sidebar-glass {
+  background: linear-gradient(to bottom, var(--color-surface), oklch(0.10 0.015 270)) !important;
+}

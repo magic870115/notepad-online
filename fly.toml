@@ -1,0 +1,43 @@
+app = "notepad-online"
+primary_region = "hkg"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[deploy]
+  release_command = "npx prisma db push"
+
+# HTTP Service for Next.js (port 3000)
+[[services]]
+  internal_port = 3000
+  processes = ["app"]
+  protocol = "tcp"
+
+  [[services.ports]]
+    force_https = true
+    handlers = ["http"]
+    port = 80
+
+  [[services.ports]]
+    handlers = ["tls", "http"]
+    port = 443
+
+  [[services.concurrency]]
+    hard_limit = 25
+    soft_limit = 20
+    type = "connections"
+
+# WebSocket Service for Yjs (port 1234)
+[[services]]
+  internal_port = 1234
+  processes = ["app"]
+  protocol = "tcp"
+
+  [[services.ports]]
+    handlers = ["tls", "http"]
+    port = 1234
+
+  [[services.concurrency]]
+    hard_limit = 200
+    soft_limit = 150
+    type = "connections"

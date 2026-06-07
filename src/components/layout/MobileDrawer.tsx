@@ -1,0 +1,384 @@
+import { useEffect, useRef, useCallback, useState } from 'react'
+import { X, ChevronRight, Plus } from 'lucide-react'
+import type { FileNode } from '../../types'
+import { useT } from '../../i18n/LocaleContext'
+import ContextMenu, { type ContextMenuItem } from '../ui/ContextMenu'
+import {
+  WordIcon,
+  ExcelIcon,
+  MarkdownIcon,
+  TextIcon,
+  FolderIcon,
+} from '../ui/FileIcons'
+
+interface MobileDrawerProps {
+  open: boolean
+  onClose: () => void
+  tree: FileNode[]
+  activeFileId: string | null
+  onSelectFile: (node: FileNode) => void
+  onToggleFolder: (nodeId: string) => void
+  onRename: (nodeId: string, newName: string) => void
+  onDelete: (nodeId: string) => void
+  onShare: (nodeId: string) => void
+  onDuplicate?: (nodeId: string) => void
+  onExport?: (nodeId: string) => void
+  onMove?: (nodeId: string) => void
+  onInfo?: (nodeId: string) => void
+  onCreateClick: (parentId: string | null, type: 'folder' | 'file') => void
+}
+
+function FileIcon({ fileType }: { fileType?: string }) {
+  switch (fileType) {
+    case 'excel':
+      return <ExcelIcon />
+    case 'markdown':
+      return <MarkdownIcon />
+    case 'word':
+      return <WordIcon />
+    case 'text':
+      return <TextIcon />
+    default:
+      return <TextIcon />
+  }
+}
+
+function DrawerTreeNode({
+  node,
+  depth,
+  activeFileId,
+  onSelectFile,
+  onToggleFolder,
+  onRename,
+  onDelete,
+  onShare,
+  onDuplicate,
+  onExport,
+  onMove,
+  onInfo,
+  onCreateClick,
+  onClose,
+}: {
+  node: FileNode
+  depth: number
+  activeFileId: string | null
+  onSelectFile: (node: FileNode) => void
+  onToggleFolder: (nodeId: string) => void
+  onRename: (nodeId: string, newName: string) => void
+  onDelete: (nodeId: string) => void
+  onShare: (nodeId: string) => void
+  onDuplicate?: (nodeId: string) => void
+  onExport?: (nodeId: string) => void
+  onMove?: (nodeId: string) => void
+  onInfo?: (nodeId: string) => void
+  onCreateClick: (parentId: string | null, type: 'folder' | 'file') => void
+  onClose: () => void
+}) {
+  const { t } = useT()
+  const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [isRenaming, setIsRenaming] = useState(false)
+  const [renameValue, setRenameValue] = useState(node.name)
+  const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null)
+  const renameInputRef = useRef<HTMLInputElement>(null)
+  const isActive = node.id === activeFileId
+  const isFolder = node.type === 'folder'
+
+  const handleTouchStart = useCallback(() => {
+    longPressTimer.current = setTimeout(() => {
+      setContextMenu({ x: window.innerWidth / 2 - 80, y: window.innerHeight / 2 - 60 })
+    }, 500)
+  }, [])
+
+  const handleTouchEnd = useCallback(() => {
+    if (longPressTimer.current) {
+      clearTimeout(longPressTimer.current)
+      longPressTimer.current = null
+    }
+  }, [])
+
+  const menuItems: ContextMenuItem[] = isFolder
+    ? [
+        { key: 'newFolder', label: t('menu.newFolder'), icon: 'folderPlus', onClick: () => onCreateClick(node.id, 'folder') },
+        { key: 'newFile', label: t('menu.newFile'), icon: 'filePlus', onClick: () => onCreateClick(node.id, 'file') },
+        { key: 'rename', label: t('menu.rename'), icon: 'pencil', onClick: () => {
+          setIsRenaming(true)
+          setRenameValue(node.name)
+          setTimeout(() => { renameInputRef.current?.focus(); renameInputRef.current?.select() }, 50)
+        }},
+        { key: 'delete', label: t('menu.delete'), icon: 'trash', destructive: true, onClick: () => onDelete(node.id) },
+      ]
+    : [
+        { key: 'rename', label: t('menu.rename'), icon: 'pencil', onClick: () => {
+          setIsRenaming(true); setRenameValue(node.name)
+          setTimeout(() => { renameInputRef.current?.focus(); renameInputRef.current?.select() }, 50)
+        }},
+        { key: 'info', label: t('info.title'), icon: 'pencil', onClick: () => onInfo?.(node.id) },
+        { key: 'duplicate', label: t('menu.duplicate'), icon: 'filePlus', onClick: () => onDuplicate?.(node.id) },
+        { key: 'moveTo', label: t('menu.moveTo'), icon: 'folderPlus', onClick: () => onMove?.(node.id) },
+        { key: 'export', label: t('menu.export'), icon: 'share', onClick: () => onExport?.(node.id) },
+        { key: 'share', label: t('menu.share'), icon: 'share', onClick: () => onShare(node.id) },
+        { key: 'delete', label: t('menu.delete'), icon: 'trash', destructive: true, onClick: () => onDelete(node.id) },
+      ]
+
+  const handleRenameSubmit = () => {
+    if (renameValue.trim() && renameValue.trim() !== node.name) {
+      onRename(node.id, renameValue.trim())
+    }
+    setIsRenaming(false)
+  }
+
+  return (
+    <div>
+      <div
+        className={`
+          flex items-center gap-3 py-3 cursor-pointer select-none
+          rounded-lg transition-all duration-200 ease-out
+          active:scale-[0.98]
+          ${isActive
+            ? 'text-nd-accent font-medium'
+            : 'text-nd-text-secondary'}
+        `}
+        style={{ paddingLeft: `${depth * 20 + 16}px`, paddingRight: '16px' }}
+        onClick={() => {
+          onSelectFile(node)
+          if (isFolder) {
+            onToggleFolder(node.id)
+          } else {
+            onClose()
+          }
+        }}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+        onTouchMove={handleTouchEnd}
+        role={isFolder ? 'button' : 'option'}
+        aria-expanded={isFolder ? node.expanded : undefined}
+        aria-selected={isActive || undefined}
+      >
+        {isFolder && (
+          <ChevronRight
+            size={16}
+            className={`
+              shrink-0 transition-transform duration-200 ease-out
+              ${node.expanded ? 'rotate-90' : 'rotate-0'}
+              text-nd-text-tertiary
+            `}
+          />
+        )}
+
+        {isFolder ? (
+          <FolderIcon expanded={!!node.expanded} />
+        ) : (
+          <FileIcon fileType={node.fileType} />
+        )}
+
+        {isRenaming ? (
+          <input
+            ref={renameInputRef}
+            value={renameValue}
+            onChange={(e) => setRenameValue(e.target.value)}
+            onBlur={handleRenameSubmit}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') handleRenameSubmit()
+              if (e.key === 'Escape') {
+                setRenameValue(node.name)
+                setIsRenaming(false)
+              }
+            }}
+            onClick={(e) => e.stopPropagation()}
+            className="
+              flex-1 min-w-0 px-2 py-1
+              text-[15px] text-nd-text-primary
+              bg-nd-surface border border-nd-accent rounded-md
+              outline-none
+            "
+          />
+        ) : (
+          <span className="text-[15px]">{node.name}</span>
+        )}
+
+        {isActive && (
+          <div className="ml-auto h-2 w-2 rounded-full bg-nd-accent shrink-0" />
+        )}
+      </div>
+
+      {isFolder && node.expanded && node.children && (
+        <div
+          className="overflow-hidden"
+          style={{ animation: 'expandIn 200ms ease-out' }}
+        >
+          {node.children.map((child) => (
+            <DrawerTreeNode
+              key={child.id}
+              node={child}
+              depth={depth + 1}
+              activeFileId={activeFileId}
+              onSelectFile={onSelectFile}
+              onToggleFolder={onToggleFolder}
+              onRename={onRename}
+              onDelete={onDelete}
+              onShare={onShare}
+              onDuplicate={onDuplicate}
+              onExport={onExport}
+              onMove={onMove}
+              onInfo={onInfo}
+              onCreateClick={onCreateClick}
+              onClose={onClose}
+            />
+          ))}
+        </div>
+      )}
+
+      {contextMenu && (
+        <ContextMenu
+          items={menuItems}
+          position={contextMenu}
+          onClose={() => setContextMenu(null)}
+        />
+      )}
+    </div>
+  )
+}
+
+export default function MobileDrawer({
+  open,
+  onClose,
+  tree,
+  activeFileId,
+  onSelectFile,
+  onToggleFolder,
+  onRename,
+  onDelete,
+  onShare,
+  onDuplicate,
+  onExport,
+  onMove,
+  onInfo,
+  onCreateClick,
+}: MobileDrawerProps) {
+  const { t } = useT()
+  const drawerRef = useRef<HTMLDivElement>(null)
+  const touchStartX = useRef<number | null>(null)
+
+  // Close on Escape
+  const handleKeyDown = useCallback((e: KeyboardEvent) => {
+    if (e.key === 'Escape') onClose()
+  }, [onClose])
+
+  useEffect(() => {
+    if (open) {
+      document.addEventListener('keydown', handleKeyDown)
+      document.body.style.overflow = 'hidden'
+    }
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown)
+      document.body.style.overflow = ''
+    }
+  }, [open, handleKeyDown])
+
+  // Swipe to close
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0].clientX
+  }
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (touchStartX.current !== null) {
+      const delta = e.changedTouches[0].clientX - touchStartX.current
+      if (delta < -60) onClose()
+      touchStartX.current = null
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-40 lg:hidden pointer-events-none">
+      {/* Backdrop */}
+      <div
+        className={`
+          absolute inset-0 bg-black/8
+          transition-opacity duration-300 ease-out
+          pointer-events-auto
+          ${open ? 'opacity-100' : 'opacity-0'}
+        `}
+        onClick={onClose}
+        aria-hidden="true"
+      />
+
+      {/* Drawer panel */}
+      <div
+        ref={drawerRef}
+        className={`
+          absolute inset-y-0 left-0 w-[280px] max-w-[85vw]
+          bg-nd-surface border-r border-nd-border
+          flex flex-col
+          transition-transform duration-350 ease-out
+          pointer-events-auto
+          ${open ? 'translate-x-0' : '-translate-x-full'}
+        `}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Navigation drawer"
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between px-4 h-12 border-b border-nd-border shrink-0">
+          <h2 className="text-caption font-medium text-nd-text-tertiary uppercase tracking-wider">
+            {t('sidebar.workspace')}
+          </h2>
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => onCreateClick(null, 'file')}
+              className="
+                p-2 rounded-md
+                text-nd-text-secondary hover:text-nd-text-primary
+                hover:bg-nd-hover
+                transition-all duration-200 ease-out
+                active:scale-95
+              "
+              aria-label={t('sidebar.newFile')}
+            >
+              <Plus size={17} />
+            </button>
+            <button
+              onClick={onClose}
+              className="
+                p-2 rounded-md
+                text-nd-text-secondary hover:text-nd-text-primary
+                hover:bg-nd-hover
+                transition-all duration-200 ease-out
+                active:scale-95
+              "
+              aria-label="Close drawer"
+            >
+              <X size={17} />
+            </button>
+          </div>
+        </div>
+
+        {/* Tree */}
+        <nav className="flex-1 overflow-y-auto py-2" aria-label="Mobile workspace navigation">
+          {tree.map((node) => (
+            <DrawerTreeNode
+              key={node.id}
+              node={node}
+              depth={0}
+              activeFileId={activeFileId}
+              onSelectFile={onSelectFile}
+              onToggleFolder={onToggleFolder}
+              onRename={onRename}
+              onDelete={onDelete}
+              onShare={onShare}
+              onDuplicate={onDuplicate}
+              onExport={onExport}
+              onMove={onMove}
+              onInfo={onInfo}
+              onCreateClick={onCreateClick}
+              onClose={onClose}
+            />
+          ))}
+        </nav>
+
+        {/* Bottom safe area */}
+        <div className="h-6" />
+      </div>
+    </div>
+  )
+}

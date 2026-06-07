@@ -1,0 +1,45 @@
+import { PrismaMariaDb } from '@prisma/adapter-mariadb'
+import { PrismaClient } from '@prisma/client'
+
+const globalForPrisma = globalThis as unknown as {
+  prisma: PrismaClient | undefined
+}
+
+function getPrismaClient(): PrismaClient {
+  const databaseUrl = process.env.DATABASE_URL
+  if (!databaseUrl) {
+    throw new Error('DATABASE_URL is not set')
+  }
+
+  try {
+    // 解析 mysql://user:password@host:port/database
+    const parsedUrl = new URL(databaseUrl)
+    const host = parsedUrl.hostname
+    const port = parsedUrl.port ? parseInt(parsedUrl.port) : 3306
+    const user = parsedUrl.username
+    const password = decodeURIComponent(parsedUrl.password)
+    const database = parsedUrl.pathname.substring(1) // 去掉开头的 /
+
+    const adapter = new PrismaMariaDb({
+      host,
+      port,
+      user,
+      password,
+      database,
+      connectionLimit: 10,
+      charset: 'utf8mb4',
+    })
+
+    return new PrismaClient({
+      adapter,
+      log: process.env.NODE_ENV === 'development' ? ['query', 'error', 'warn'] : ['error'],
+    })
+  } catch (error) {
+    console.error('Failed to parse DATABASE_URL or initialize Prisma Client', error)
+    throw error
+  }
+}
+
+export const db = globalForPrisma.prisma ?? getPrismaClient()
+
+if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = db

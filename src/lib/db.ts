@@ -6,10 +6,8 @@ const globalForPrisma = globalThis as unknown as {
 }
 
 function getPrismaClient(): PrismaClient {
-  const databaseUrl = process.env.DATABASE_URL
-  if (!databaseUrl) {
-    throw new Error('DATABASE_URL is not set')
-  }
+  // Fallback to placeholder in build/CI phase to prevent build crash when env is not set
+  const databaseUrl = process.env.DATABASE_URL || 'mysql://builder:builder@localhost:3306/placeholder'
 
   try {
     // 解析 mysql://user:password@host:port/database

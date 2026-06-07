@@ -49,3 +49,8 @@ primary_region = 'sin'
   memory = '2gb'
   cpus = 2
   memory_mb = 2048
+
+
+[env]
+  NODE_ENV = "production"
+  DB_SSL= "true"

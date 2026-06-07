@@ -1,43 +1,51 @@
-app = "notepad-online-v1"
-primary_region = "sin"
+# fly.toml app configuration file generated for notepad-online-v2 on 2026-06-07T21:27:14+08:00
+#
+# See https://fly.io/docs/reference/configuration/ for information about how to use this file.
+#
+
+app = 'notepad-online-v2'
+primary_region = 'sin'
 
 [build]
-  dockerfile = "Dockerfile"
+  dockerfile = 'Dockerfile'
 
 [deploy]
-  release_command = "npx prisma db push"
+  release_command = 'npx prisma db push'
 
-# HTTP Service for Next.js (port 3000)
 [[services]]
+  protocol = 'tcp'
   internal_port = 3000
-  processes = ["app"]
-  protocol = "tcp"
+  processes = ['app']
 
   [[services.ports]]
-    force_https = true
-    handlers = ["http"]
     port = 80
+    handlers = ['http']
+    force_https = true
 
   [[services.ports]]
-    handlers = ["tls", "http"]
     port = 443
+    handlers = ['tls', 'http']
 
   [services.concurrency]
+    type = 'connections'
     hard_limit = 25
     soft_limit = 20
-    type = "connections"
 
-# WebSocket Service for Yjs (port 1234)
 [[services]]
+  protocol = 'tcp'
   internal_port = 1234
-  processes = ["app"]
-  protocol = "tcp"
+  processes = ['app']
 
   [[services.ports]]
-    handlers = ["tls", "http"]
     port = 1234
+    handlers = ['tls', 'http']
 
   [services.concurrency]
+    type = 'connections'
     hard_limit = 200
     soft_limit = 150
-    type = "connections"
+
+[[vm]]
+  memory = '2gb'
+  cpus = 2
+  memory_mb = 2048

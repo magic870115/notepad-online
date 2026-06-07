@@ -1,4 +1,4 @@
-# fly.toml app configuration file generated for notepad-online-v2 on 2026-06-07T21:27:14+08:00
+# fly.toml app configuration file generated for notepad-online-v2
 #
 # See https://fly.io/docs/reference/configuration/ for information about how to use this file.
 #
@@ -12,25 +12,16 @@ primary_region = 'sin'
 [deploy]
   release_command = 'npx prisma db push'
 
-[[services]]
-  protocol = 'tcp'
+# Next.js 网页端 V2 规范：自动处理 80 和 443 端口并映射至内部 3000 端口
+[http_service]
   internal_port = 3000
+  force_https = true
+  auto_stop_machines = true
+  auto_start_machines = true
+  min_machines_running = 1
   processes = ['app']
 
-  [[services.ports]]
-    port = 80
-    handlers = ['http']
-    force_https = true
-
-  [[services.ports]]
-    port = 443
-    handlers = ['tls', 'http']
-
-  [services.concurrency]
-    type = 'connections'
-    hard_limit = 25
-    soft_limit = 20
-
+# Yjs 协作服务端端口映射（暴露公网 1234 ➔ 内部 1234）
 [[services]]
   protocol = 'tcp'
   internal_port = 1234
@@ -50,7 +41,6 @@ primary_region = 'sin'
   cpus = 2
   memory_mb = 2048
 
-
 [env]
   NODE_ENV = "production"
-  DB_SSL= "true"
+  DB_SSL = "true"

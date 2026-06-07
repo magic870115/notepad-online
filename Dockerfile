@@ -2,6 +2,8 @@
 FROM node:20-alpine AS builder
 WORKDIR /app
 
+ENV DATABASE_URL=mysql://builder:builder@localhost:3306/placeholder
+
 # Copy dependency definitions
 COPY package*.json ./
 COPY prisma ./prisma/

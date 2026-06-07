@@ -5,6 +5,7 @@ WORKDIR /app
 # Copy dependency definitions
 COPY package*.json ./
 COPY prisma ./prisma/
+COPY prisma.config.ts tsconfig.json ./
 
 # Install dependencies
 RUN npm ci

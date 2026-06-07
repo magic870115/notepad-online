@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
-import { Search, Menu, Share2, Maximize2, Languages } from 'lucide-react'
-import { UserButton } from '@clerk/nextjs'
+import { Search, Menu, Share2, Maximize2, Languages, UserIcon } from 'lucide-react'
+import { useUser, useClerk, UserButton } from '@clerk/nextjs'
 import type { Collaborator, FileNode } from '../../types'
 import { useT } from '../../i18n/LocaleContext'
 import type { Locale } from '../../i18n/LocaleContext'
@@ -50,6 +50,7 @@ export default function TopBar({
   const [isEditingName, setIsEditingName] = useState(false)
   const [editNameValue, setEditNameValue] = useState('')
   const [showLangMenu, setShowLangMenu] = useState(false)
+  const { isSignedIn } = useUser();
 
   // Sync state if active file changes
   useEffect(() => {
@@ -324,13 +325,19 @@ export default function TopBar({
 
         {/* Clerk User Button */}
         <div className="flex items-center shrink-0">
-          <UserButton
-            appearance={{
-              elements: {
-                userButtonAvatarBox: "h-7 w-7 rounded-full transition-all duration-200 hover:scale-105"
-              }
-            }}
-          />
+          {isSignedIn ? (
+            <UserButton
+              appearance={{
+                elements: {
+                  userButtonAvatarBox: "h-7 w-7 rounded-full transition-all duration-200 hover:scale-105"
+                }
+              }}
+            />
+          ) : (
+            <div className="h-7 w-7 rounded-full flex items-center justify-center bg-nd-hover text-nd-text-secondary">
+              <UserIcon size={20} />
+            </div>
+          )}
         </div>
       </div>
     </header>

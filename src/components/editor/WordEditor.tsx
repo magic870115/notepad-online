@@ -89,7 +89,7 @@ export default function WordEditor({
     const yDoc = new Y.Doc()
 
     const wsUrl = window.location.hostname !== 'localhost'
-      ? `wss://${window.location.hostname}:1234`
+      ? `wss://${window.location.hostname}:8443`
       : 'ws://localhost:1234'
 
     const hpProvider = new HocuspocusProvider({

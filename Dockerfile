@@ -37,6 +37,7 @@ COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/.next ./.next
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/src/collab-server.js ./src/collab-server.js
+COPY --from=builder /app/src/proxy-server.js ./src/proxy-server.js
 COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/prisma.config.ts ./prisma.config.ts
 COPY --from=builder /app/tsconfig.json ./tsconfig.json
@@ -45,8 +46,7 @@ COPY --from=builder /app/start.sh ./start.sh
 # Grant execute permissions to start script
 RUN chmod +x start.sh
 
-# Expose ports: 3000 (Next.js), 1234 (Yjs websocket)
+# Expose ports: 3000 (Next.js & WebSockets proxy)
 EXPOSE 3000
-EXPOSE 1234
 
 CMD ["./start.sh"]

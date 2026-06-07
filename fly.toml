@@ -21,21 +21,6 @@ primary_region = 'sin'
   min_machines_running = 1
   processes = ['app']
 
-# Yjs 协作服务端端口映射（暴露公网 8443 ➔ 内部 1234）
-[[services]]
-  protocol = 'tcp'
-  internal_port = 1234
-  processes = ['app']
-
-  [[services.ports]]
-    port = 8443
-    handlers = ['tls', 'http']
-
-  [services.concurrency]
-    type = 'connections'
-    hard_limit = 200
-    soft_limit = 150
-
 [[vm]]
   memory = '2gb'
   cpus = 2

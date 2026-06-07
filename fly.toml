@@ -1,4 +1,4 @@
-app = "notepad-online"
+# app = "notepad-online"
 primary_region = "hkg"
 
 [build]

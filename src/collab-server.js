@@ -47,6 +47,20 @@ const user = parsedUrl.username;
 const password = decodeURIComponent(parsedUrl.password);
 const database = parsedUrl.pathname.substring(1);
 
+const sslaccept = parsedUrl.searchParams.get('sslaccept');
+const sslmode = parsedUrl.searchParams.get('sslmode');
+const useSsl = host.includes('tidbcloud.com') ||
+                sslaccept !== null ||
+                sslmode !== null ||
+                parsedUrl.searchParams.get('ssl') === 'true' ||
+                process.env.DB_SSL === 'true';
+
+const sslConfig = useSsl
+  ? {
+      rejectUnauthorized: sslaccept !== 'accept_invalid_certs',
+    }
+  : undefined;
+
 const adapter = new PrismaMariaDb({
   host,
   port,
@@ -55,6 +69,7 @@ const adapter = new PrismaMariaDb({
   database,
   connectionLimit: 5,
   charset: 'utf8mb4',
+  ...(sslConfig ? { ssl: sslConfig } : {}),
 });
 
 const prisma = new PrismaClient({ adapter });

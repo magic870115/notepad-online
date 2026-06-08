@@ -54,7 +54,7 @@ export default function SharePage({
   onBack,
 }: SharePageProps) {
   const { t } = useT()
-  const [widthMode, setWidthMode] = useState<'standard' | 'wide' | 'full'>('wide')
+  const [widthMode, setWidthMode] = useState<'standard' | 'wide' | 'full'>('standard')
   const permConfig = permissionConfig[permission]
   const PermIcon = permConfig.icon
 
@@ -96,23 +96,23 @@ export default function SharePage({
               <button
                 onClick={() => setWidthMode('standard')}
                 className={`px-2 py-0.5 text-[11px] font-medium rounded-md transition-all duration-150 ${widthMode === 'standard' ? 'text-nd-accent bg-nd-surface shadow-nd-sm font-semibold' : 'text-nd-text-secondary hover:text-nd-text-primary'}`}
-                title="Standard Reading Width"
+                title={t('word.width.standard')}
               >
-                Standard
+                {t('word.width.standard')}
               </button>
               <button
                 onClick={() => setWidthMode('wide')}
                 className={`px-2 py-0.5 text-[11px] font-medium rounded-md transition-all duration-150 ${widthMode === 'wide' ? 'text-nd-accent bg-nd-surface shadow-nd-sm font-semibold' : 'text-nd-text-secondary hover:text-nd-text-primary'}`}
-                title="Wide Sizing (Default)"
+                title={t('word.width.wide')}
               >
-                Wide
+                {t('word.width.wide')}
               </button>
               <button
                 onClick={() => setWidthMode('full')}
                 className={`px-2 py-0.5 text-[11px] font-medium rounded-md transition-all duration-150 ${widthMode === 'full' ? 'text-nd-accent bg-nd-surface shadow-nd-sm font-semibold' : 'text-nd-text-secondary hover:text-nd-text-primary'}`}
-                title="Full Width Layout"
+                title={t('word.width.full')}
               >
-                Full
+                {t('word.width.full')}
               </button>
             </div>
 

@@ -21,6 +21,10 @@ const DynamicEditor = dynamic(() => import('../editor/DynamicEditor'), {
 import SyncBadge from '../ui/SyncBadge'
 import ThemeToggle from '../ui/ThemeToggle'
 import ToastContainer, { showToast } from '../ui/Toast'
+import ShareWordView from './ShareWordView'
+import ShareExcelView from './ShareExcelView'
+import ShareMarkdownView from './ShareMarkdownView'
+import ShareTextView from './ShareTextView'
 
 type Permission = 'view' | 'comment' | 'edit'
 
@@ -69,6 +73,7 @@ function ShareClientContent({ token, doc, initialContent }: ShareClientPageProps
   
   const [dark, setDark] = useState(false)
   const [theme, setTheme] = useState<'iris' | 'emerald' | 'amber' | 'crimson' | 'midnight'>('iris')
+  const [widthMode, setWidthMode] = useState<'standard' | 'wide' | 'full'>('standard')
   const [mounted, setMounted] = useState(false)
 
   // Initialize theme settings to prevent Hydration Mismatches
@@ -193,6 +198,33 @@ function ShareClientContent({ token, doc, initialContent }: ShareClientPageProps
             ))}
           </div>
 
+          {/* Width Sizer buttons for read-only viewing */}
+          {doc.shareRole !== 'EDITOR' && (
+            <div className="hidden sm:flex items-center bg-nd-hover/30 border border-nd-border rounded-lg p-0.5">
+              <button
+                onClick={() => setWidthMode('standard')}
+                className={`px-2 py-0.5 text-[11px] font-medium rounded-md transition-all duration-150 ${widthMode === 'standard' ? 'text-nd-accent bg-nd-surface shadow-nd-sm font-semibold' : 'text-nd-text-secondary hover:text-nd-text-primary'}`}
+                title={t('word.width.standard')}
+              >
+                {t('word.width.standard')}
+              </button>
+              <button
+                onClick={() => setWidthMode('wide')}
+                className={`px-2 py-0.5 text-[11px] font-medium rounded-md transition-all duration-150 ${widthMode === 'wide' ? 'text-nd-accent bg-nd-surface shadow-nd-sm font-semibold' : 'text-nd-text-secondary hover:text-nd-text-primary'}`}
+                title={t('word.width.wide')}
+              >
+                {t('word.width.wide')}
+              </button>
+              <button
+                onClick={() => setWidthMode('full')}
+                className={`px-2 py-0.5 text-[11px] font-medium rounded-md transition-all duration-150 ${widthMode === 'full' ? 'text-nd-accent bg-nd-surface shadow-nd-sm font-semibold' : 'text-nd-text-secondary hover:text-nd-text-primary'}`}
+                title={t('word.width.full')}
+              >
+                {t('word.width.full')}
+              </button>
+            </div>
+          )}
+
           <ThemeToggle dark={dark} onToggle={handleToggleDark} />
 
           {/* Permission badge */}
@@ -212,19 +244,36 @@ function ShareClientContent({ token, doc, initialContent }: ShareClientPageProps
       </header>
 
       {/* Main content viewport */}
-      <main className="flex-1 flex flex-col min-h-0 overflow-hidden relative">
-        <DynamicEditor
-          fileType={doc.fileType}
-          content={content}
-          onSave={handleSave}
-          documentId={doc.id}
-          isCollaborative={doc.shareRole === 'EDITOR'}
-          readOnly={doc.shareRole !== 'EDITOR'}
-          onCollaboratorsChange={setActiveCollaborators}
-          documentName={doc.name}
-          ownerName={doc.ownerName}
-          updatedAt={(doc as any).updatedAt}
-        />
+      <main className={`flex-1 flex flex-col min-h-0 relative ${doc.shareRole !== 'EDITOR' ? 'overflow-y-auto' : 'overflow-hidden'}`}>
+        {doc.shareRole !== 'EDITOR' ? (
+          <>
+            {doc.fileType === 'word' && content.type === 'word' && (
+              <ShareWordView content={content.content} widthMode={widthMode} />
+            )}
+            {doc.fileType === 'excel' && content.type === 'excel' && (
+              <ShareExcelView content={content.content} widthMode={widthMode} />
+            )}
+            {doc.fileType === 'markdown' && content.type === 'markdown' && (
+              <ShareMarkdownView content={content.content} widthMode={widthMode} />
+            )}
+            {doc.fileType === 'text' && content.type === 'text' && (
+              <ShareTextView content={content.content} widthMode={widthMode} />
+            )}
+          </>
+        ) : (
+          <DynamicEditor
+            fileType={doc.fileType}
+            content={content}
+            onSave={handleSave}
+            documentId={doc.id}
+            isCollaborative={true}
+            readOnly={false}
+            onCollaboratorsChange={setActiveCollaborators}
+            documentName={doc.name}
+            ownerName={doc.ownerName}
+            updatedAt={(doc as any).updatedAt}
+          />
+        )}
       </main>
 
       {/* Footer banner */}

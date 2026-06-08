@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Editor, Viewer } from '@bytemd/react'
 import { Eye, Pencil, Sparkles } from 'lucide-react'
 import gfm from '@bytemd/plugin-gfm'
@@ -36,20 +36,25 @@ export default function MarkdownEditor({ content, onSave, readOnly }: MarkdownEd
     return () => clearTimeout(timer)
   }, [value, content, onSave])
 
+  const valueRef = useRef(value)
+  useEffect(() => {
+    valueRef.current = value
+  }, [value])
+
   // Ctrl+S / Cmd+S keydown listener
   useEffect(() => {
     if (readOnly) return
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+      if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 's' || e.code === 'KeyS')) {
         e.preventDefault()
         if (onSave) {
-          onSave(value)
+          onSave(valueRef.current)
         }
       }
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [value, onSave])
+  }, [readOnly, onSave])
   const [activeTab, setActiveTab] = useState<'edit' | 'preview'>('edit')
   const [isDesktopSplit, setIsDesktopSplit] = useState(true)
   const [isFullPreview, setIsFullPreview] = useState(false)

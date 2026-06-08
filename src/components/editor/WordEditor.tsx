@@ -215,7 +215,7 @@ export default function WordEditor({
   useEffect(() => {
     if (readOnly) return
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+      if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 's' || e.code === 'KeyS')) {
         e.preventDefault()
         if (editor && !editor.isDestroyed && onSave) {
           onSave(editor.getJSON())

@@ -34,19 +34,24 @@ export default function ExcelEditor({ content, onSave, readOnly }: ExcelEditorPr
     return () => clearTimeout(timer)
   }, [headers, rows, content, onSave])
 
+  const dataRef = useRef({ headers, rows })
+  useEffect(() => {
+    dataRef.current = { headers, rows }
+  }, [headers, rows])
+
   // Ctrl+S / Cmd+S keydown listener
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+      if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 's' || e.code === 'KeyS')) {
         e.preventDefault()
         if (onSave) {
-          onSave({ headers, rows })
+          onSave(dataRef.current)
         }
       }
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [headers, rows, onSave])
+  }, [onSave])
 
   // Selection and editing state
   const [selectedCell, setSelectedCell] = useState<{ r: number; c: number } | null>(null)

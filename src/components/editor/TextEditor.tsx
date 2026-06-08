@@ -32,20 +32,25 @@ export default function TextEditor({ content, onSave, readOnly }: TextEditorProp
     return () => clearTimeout(timer)
   }, [value, content, onSave])
 
+  const valueRef = useRef(value)
+  useEffect(() => {
+    valueRef.current = value
+  }, [value])
+
   // Ctrl+S / Cmd+S keydown listener
   useEffect(() => {
     if (readOnly) return
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+      if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 's' || e.code === 'KeyS')) {
         e.preventDefault()
         if (onSave) {
-          onSave(value)
+          onSave(valueRef.current)
         }
       }
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [value, onSave])
+  }, [readOnly, onSave])
 
   // Calculate statistics
   const lines = value.split('\n')

@@ -5,13 +5,25 @@ const TARGET_WEB_PORT = 3001; // Next.js internally
 const TARGET_COLLAB_PORT = 1234; // Yjs collab internally
 
 const server = http.createServer((req, res) => {
+  // Inject standard reverse proxy headers for Next.js & Clerk auth verification
+  const headers = { ...req.headers };
+  if (req.headers.host) {
+    headers['x-forwarded-host'] = req.headers.host;
+    const parts = req.headers.host.split(':');
+    if (parts[1]) {
+      headers['x-forwarded-port'] = parts[1];
+    }
+  }
+  const isHttps = req.connection.encrypted || req.headers['x-forwarded-proto'] === 'https';
+  headers['x-forwarded-proto'] = isHttps ? 'https' : 'http';
+
   // Forward HTTP requests to Next.js
   const connector = http.request({
     host: '127.0.0.1',
     port: TARGET_WEB_PORT,
     path: req.url,
     method: req.method,
-    headers: req.headers
+    headers: headers
   }, (targetRes) => {
     res.writeHead(targetRes.statusCode, targetRes.headers);
     targetRes.pipe(res);

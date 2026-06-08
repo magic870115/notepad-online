@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Search, Menu, Share2, Maximize2, Minimize2, Languages, UserIcon } from 'lucide-react'
 import { useUser, useClerk } from '@clerk/nextjs'
 import type { Collaborator, FileNode } from '../../types'
@@ -57,11 +57,15 @@ export default function TopBar({
   const [showUserMenu, setShowUserMenu] = useState(false)
   const [avatarError, setAvatarError] = useState(false)
   const [avatarLoaded, setAvatarLoaded] = useState(false)
+  const prevUserIdRef = useRef<string | undefined>(undefined)
 
-  // Reset states if user changes
+  // Reset states if user changes, but only when user ID actually changes from one valid ID to another
   useEffect(() => {
-    setAvatarError(false)
-    setAvatarLoaded(false)
+    if (prevUserIdRef.current && prevUserIdRef.current !== user?.id) {
+      setAvatarError(false)
+      setAvatarLoaded(false)
+    }
+    prevUserIdRef.current = user?.id
   }, [user?.id])
 
   // Dynamic timeout for avatar image loading to prevent network hang/blocking (e.g. Google avatar blocked)
@@ -69,10 +73,10 @@ export default function TopBar({
     if (isSignedIn && user?.imageUrl && !avatarLoaded && !avatarError) {
       const timer = setTimeout(() => {
         if (!avatarLoaded) {
-          console.log("[Avatar] Load timed out after 1.5s, falling back to initials")
+          console.log("[Avatar] Load timed out after 6s, falling back to initials")
           setAvatarError(true)
         }
-      }, 1500)
+      }, 6000)
       return () => clearTimeout(timer)
     }
   }, [user?.id, isSignedIn, avatarLoaded, avatarError])

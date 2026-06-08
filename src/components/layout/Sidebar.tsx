@@ -16,6 +16,7 @@ import {
 interface SidebarProps {
   tree: FileNode[]
   activeFileId: string | null
+  selectedNodeId: string | null
   onSelectFile: (node: FileNode) => void
   onToggleFolder: (nodeId: string) => void
   onRename: (nodeId: string, newName: string) => void
@@ -48,6 +49,7 @@ function TreeNode({
   node,
   depth,
   activeFileId,
+  selectedNodeId,
   onSelectFile,
   onToggleFolder,
   onRename,
@@ -63,6 +65,7 @@ function TreeNode({
   node: FileNode
   depth: number
   activeFileId: string | null
+  selectedNodeId: string | null
   onSelectFile: (node: FileNode) => void
   onToggleFolder: (nodeId: string) => void
   onRename: (nodeId: string, newName: string) => void
@@ -83,6 +86,7 @@ function TreeNode({
   const [dragOver, setDragOver] = useState(false)
   const renameInputRef = useRef<HTMLInputElement>(null)
   const isActive = node.id === activeFileId
+  const isSelected = node.id === selectedNodeId
   const isFolder = node.type === 'folder'
 
   const handleContextMenu = useCallback((e: React.MouseEvent) => {
@@ -177,7 +181,7 @@ function TreeNode({
           active:scale-[0.98]
           ${dragOver
             ? 'bg-nd-accent-muted/20 ring-1 ring-nd-accent scale-[1.01]'
-            : isActive
+            : isSelected
               ? 'bg-nd-accent/10 text-nd-accent font-semibold shadow-sm shadow-nd-accent/5'
               : 'text-nd-text-secondary hover:text-nd-text-primary hover:bg-nd-hover/60'
           }
@@ -261,6 +265,7 @@ function TreeNode({
           {node.children.map((child) => (
             <TreeNode key={child.id} node={child} depth={depth + 1}
               activeFileId={activeFileId}
+              selectedNodeId={selectedNodeId}
               onSelectFile={onSelectFile} onToggleFolder={onToggleFolder}
               onRename={onRename} onDelete={onDelete} onShare={onShare}
               onDuplicate={onDuplicate} onExport={onExport}
@@ -313,7 +318,7 @@ function getTargetFolderId(nodes: FileNode[], activeId: string | null): string |
 }
 
 export default function Sidebar({
-  tree, activeFileId, onSelectFile, onToggleFolder,
+  tree, activeFileId, selectedNodeId, onSelectFile, onToggleFolder,
   onRename, onDelete, onShare, onDuplicate, onExport, onMove, onInfo,
   onCreateClick, onDragMove,
 }: SidebarProps) {
@@ -321,7 +326,7 @@ export default function Sidebar({
   const [showPlusMenu, setShowPlusMenu] = useState(false)
   const plusRef = useRef<HTMLDivElement>(null)
 
-  const targetParentId = getTargetFolderId(tree, activeFileId)
+  const targetParentId = getTargetFolderId(tree, selectedNodeId)
 
   return (
     <aside className="h-full flex flex-col bg-transparent w-full">
@@ -409,6 +414,7 @@ export default function Sidebar({
           {tree.map((node) => (
             <TreeNode key={node.id} node={node} depth={0}
               activeFileId={activeFileId}
+              selectedNodeId={selectedNodeId}
               onSelectFile={onSelectFile} onToggleFolder={onToggleFolder}
               onRename={onRename} onDelete={onDelete} onShare={onShare}
               onDuplicate={onDuplicate} onExport={onExport}

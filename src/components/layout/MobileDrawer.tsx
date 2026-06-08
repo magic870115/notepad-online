@@ -16,6 +16,7 @@ interface MobileDrawerProps {
   onClose: () => void
   tree: FileNode[]
   activeFileId: string | null
+  selectedNodeId: string | null
   onSelectFile: (node: FileNode) => void
   onToggleFolder: (nodeId: string) => void
   onRename: (nodeId: string, newName: string) => void
@@ -47,6 +48,7 @@ function DrawerTreeNode({
   node,
   depth,
   activeFileId,
+  selectedNodeId,
   onSelectFile,
   onToggleFolder,
   onRename,
@@ -62,6 +64,7 @@ function DrawerTreeNode({
   node: FileNode
   depth: number
   activeFileId: string | null
+  selectedNodeId: string | null
   onSelectFile: (node: FileNode) => void
   onToggleFolder: (nodeId: string) => void
   onRename: (nodeId: string, newName: string) => void
@@ -81,6 +84,7 @@ function DrawerTreeNode({
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null)
   const renameInputRef = useRef<HTMLInputElement>(null)
   const isActive = node.id === activeFileId
+  const isSelected = node.id === selectedNodeId
   const isFolder = node.type === 'folder'
 
   const handleTouchStart = useCallback(() => {
@@ -131,12 +135,12 @@ function DrawerTreeNode({
     <div>
       <div
         className={`
-          flex items-center gap-3 py-3 cursor-pointer select-none
+          flex items-center gap-3 py-2 px-3 my-0.5 cursor-pointer select-none
           rounded-lg transition-all duration-200 ease-out
           active:scale-[0.98]
-          ${isActive
-            ? 'text-nd-accent font-medium'
-            : 'text-nd-text-secondary'}
+          ${isSelected
+            ? 'bg-nd-accent/10 text-nd-accent font-medium'
+            : 'text-nd-text-secondary hover:text-nd-text-primary hover:bg-nd-hover/60'}
         `}
         style={{ paddingLeft: `${depth * 20 + 16}px`, paddingRight: '16px' }}
         onClick={() => {
@@ -212,6 +216,7 @@ function DrawerTreeNode({
               node={child}
               depth={depth + 1}
               activeFileId={activeFileId}
+              selectedNodeId={selectedNodeId}
               onSelectFile={onSelectFile}
               onToggleFolder={onToggleFolder}
               onRename={onRename}
@@ -239,11 +244,46 @@ function DrawerTreeNode({
   )
 }
 
+function getTargetFolderId(nodes: FileNode[], activeId: string | null): string | null {
+  if (!activeId) return null
+
+  function findNode(list: FileNode[]): FileNode | null {
+    for (const node of list) {
+      if (node.id === activeId) return node
+      if (node.children) {
+        const found = findNode(node.children)
+        if (found) return found
+      }
+    }
+    return null
+  }
+
+  const node = findNode(nodes)
+  if (node) {
+    if (node.type === 'folder') return node.id
+
+    // Find parent ID for file
+    function findParent(list: FileNode[], childId: string, currentParent: string | null = null): string | null {
+      for (const n of list) {
+        if (n.id === childId) return currentParent
+        if (n.children) {
+          const found = findParent(n.children, childId, n.id)
+          if (found !== null) return found
+        }
+      }
+      return null
+    }
+    return findParent(nodes, activeId)
+  }
+  return null
+}
+
 export default function MobileDrawer({
   open,
   onClose,
   tree,
   activeFileId,
+  selectedNodeId,
   onSelectFile,
   onToggleFolder,
   onRename,
@@ -287,6 +327,8 @@ export default function MobileDrawer({
     }
   }
 
+  const targetParentId = getTargetFolderId(tree, selectedNodeId)
+
   return (
     <div className="fixed inset-0 z-40 lg:hidden pointer-events-none">
       {/* Backdrop */}
@@ -325,7 +367,7 @@ export default function MobileDrawer({
           </h2>
           <div className="flex items-center gap-1">
             <button
-              onClick={() => onCreateClick(null, 'file')}
+              onClick={() => onCreateClick(targetParentId, 'file')}
               className="
                 p-2 rounded-md
                 text-nd-text-secondary hover:text-nd-text-primary
@@ -361,6 +403,7 @@ export default function MobileDrawer({
               node={node}
               depth={0}
               activeFileId={activeFileId}
+              selectedNodeId={selectedNodeId}
               onSelectFile={onSelectFile}
               onToggleFolder={onToggleFolder}
               onRename={onRename}

@@ -111,6 +111,7 @@ export default function AppShell({ locale, dark, theme, onChangeLocale, onToggle
   }, [locale, onChangeLocale])
   const [tree, setTree] = useState<FileNode[]>([])
   const [activeFileId, setActiveFileId] = useState<string>('')
+  const [selectedNodeId, setSelectedNodeId] = useState<string>('')
   const [activeDoc, setActiveDoc] = useState<ActiveDocument | null>(null)
   const [isTreeLoading, setIsTreeLoading] = useState(true)
   const [isDocLoading, setIsDocLoading] = useState(false)
@@ -224,6 +225,7 @@ export default function AppShell({ locale, dark, theme, onChangeLocale, onToggle
           const firstId = findFirstFile(data)
           if (firstId) {
             setActiveFileId(firstId)
+            setSelectedNodeId(firstId)
           }
         }
       }
@@ -239,6 +241,13 @@ export default function AppShell({ locale, dark, theme, onChangeLocale, onToggle
   useEffect(() => {
     fetchTree(true)
   }, [])
+
+  // 同步当前激活文件到选择状态
+  useEffect(() => {
+    if (activeFileId) {
+      setSelectedNodeId(activeFileId)
+    }
+  }, [activeFileId])
 
   // 获取特定文档详情内容
   useEffect(() => {
@@ -342,6 +351,7 @@ export default function AppShell({ locale, dark, theme, onChangeLocale, onToggle
 
   // Select file/folder
   const handleSelectFile = useCallback((node: FileNode) => {
+    setSelectedNodeId(node.id)
     if (node.type === 'file') {
       setActiveFileId(node.id)
     } else {
@@ -549,6 +559,7 @@ export default function AppShell({ locale, dark, theme, onChangeLocale, onToggle
     <Sidebar
       tree={tree}
       activeFileId={activeFileId}
+      selectedNodeId={selectedNodeId}
       onSelectFile={handleSelectFile}
       onToggleFolder={handleToggleFolder}
       onRename={handleRename}
@@ -642,6 +653,7 @@ export default function AppShell({ locale, dark, theme, onChangeLocale, onToggle
           onClose={() => setMobileDrawerOpen(false)}
           tree={tree}
           activeFileId={activeFileId}
+          selectedNodeId={selectedNodeId}
           onSelectFile={handleSelectFile}
           onToggleFolder={handleToggleFolder}
           onRename={handleRename}

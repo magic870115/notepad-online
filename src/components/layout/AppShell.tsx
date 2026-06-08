@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo, useEffect } from 'react'
+import { useState, useCallback, useMemo, useEffect, useRef } from 'react'
 import type { FileNode, ActiveDocument, DocumentContent, FileType } from '../../types'
 import { collaborators } from '../../data/mock'
 import { useT } from '../../i18n/LocaleContext'
@@ -239,9 +239,12 @@ export default function AppShell({ locale, dark, theme, onChangeLocale, onToggle
     }
   }, [activeFileId])
 
-  // 初始加载文件树，并在 Clerk 登录状态加载完成且已登录时触发/重试
+  const hasFetchedRef = useRef(false)
+
+  // 初始加载文件树，并在 Clerk 登录状态加载完成且已登录时触发/重试 (只执行一次)
   useEffect(() => {
-    if (isUserLoaded && isSignedIn) {
+    if (isUserLoaded && isSignedIn && !hasFetchedRef.current) {
+      hasFetchedRef.current = true
       fetchTree(true)
     }
   }, [isUserLoaded, isSignedIn, fetchTree])

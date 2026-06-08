@@ -356,6 +356,15 @@ body {
   flex-direction: column !important;
 }
 
+/* Force the unclassed outer wrapper div rendered by @bytemd/react Editor to stretch */
+.markdown-editor-container div:has(> .bytemd) {
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
 .bytemd {
   flex: 1 1 0% !important;
   min-height: 0 !important;
@@ -373,7 +382,7 @@ body {
   flex-direction: row !important;
   flex: 1 1 0% !important;
   min-height: 0 !important;
-  height: auto !important;
+  height: 100% !important;
   overflow: hidden !important;
 }
 
@@ -391,11 +400,21 @@ body {
 .bytemd-editor .CodeMirror {
   flex: 1 1 0% !important;
   min-height: 0 !important;
-  height: auto !important;
+  height: 100% !important;
   background: var(--color-surface) !important;
   color: var(--color-text-primary) !important;
   font-family: var(--font-mono), 'JetBrains Mono', 'Fira Code', monospace !important;
   font-size: 14px !important;
+}
+
+/* Reset CodeMirror scroll offsets to make the custom styled scrollbar visible */
+.bytemd-editor .CodeMirror-scroll {
+  margin-right: 0 !important;
+  margin-bottom: 0 !important;
+  padding-right: 0 !important;
+  padding-bottom: 0 !important;
+  height: 100% !important;
+  overflow-y: auto !important;
 }
 
 .bytemd-preview {

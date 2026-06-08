@@ -12,6 +12,7 @@ interface TextEditorProps {
 export default function TextEditor({ content, onSave, readOnly }: TextEditorProps) {
   const { t } = useT()
   const [value, setValue] = useState(() => content)
+  const [widthMode, setWidthMode] = useState<'standard' | 'wide' | 'full'>('wide')
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   // Synchronize when active file changes
@@ -97,10 +98,35 @@ export default function TextEditor({ content, onSave, readOnly }: TextEditorProp
           <span>{charCount} {t('text.chars')}</span>
         </div>
 
+        {/* Width Control Selector */}
+        <div className="flex items-center bg-nd-hover/50 rounded-lg p-0.5 border border-nd-border/30 ml-auto shrink-0">
+          <button
+            onClick={() => setWidthMode('standard')}
+            className={`px-2 py-1 text-[11px] font-medium rounded-md transition-all duration-150 ${widthMode === 'standard' ? 'text-nd-accent bg-nd-surface shadow-nd-sm font-semibold' : 'text-nd-text-secondary hover:text-nd-text-primary'}`}
+            title={t('word.width.standard')}
+          >
+            {t('word.width.standard')}
+          </button>
+          <button
+            onClick={() => setWidthMode('wide')}
+            className={`px-2 py-1 text-[11px] font-medium rounded-md transition-all duration-150 ${widthMode === 'wide' ? 'text-nd-accent bg-nd-surface shadow-nd-sm font-semibold' : 'text-nd-text-secondary hover:text-nd-text-primary'}`}
+            title={t('word.width.wide')}
+          >
+            {t('word.width.wide')}
+          </button>
+          <button
+            onClick={() => setWidthMode('full')}
+            className={`px-2 py-1 text-[11px] font-medium rounded-md transition-all duration-150 ${widthMode === 'full' ? 'text-nd-accent bg-nd-surface shadow-nd-sm font-semibold' : 'text-nd-text-secondary hover:text-nd-text-primary'}`}
+            title={t('word.width.full')}
+          >
+            {t('word.width.full')}
+          </button>
+        </div>
+
         {/* Export Txt button */}
         <button
           onClick={handleExportTxt}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-white bg-nd-accent hover:bg-nd-accent-hover rounded-lg shadow-sm hover:translate-y-[-0.5px] transition-all duration-200 ml-auto"
+          className="flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-white bg-nd-accent hover:bg-nd-accent-hover rounded-lg shadow-sm hover:translate-y-[-0.5px] transition-all duration-200"
         >
           <Download size={13} />
           <span>{t('text.export')}</span>
@@ -108,41 +134,48 @@ export default function TextEditor({ content, onSave, readOnly }: TextEditorProp
       </div>
 
       {/* 📝 Double Column Layout for Monospace Text Area */}
-      <div className="flex-1 flex min-h-0 bg-nd-surface/30 relative">
-        
-        {/* 🔢 Custom Monospace Line Numbers */}
-        <div
-          ref={lineNumbersRef}
-          className="
-            w-12 py-4 border-r border-nd-border bg-nd-surface/40
-            text-right pr-3 font-mono text-[13px] text-nd-text-tertiary/60
-            select-none overflow-hidden shrink-0 leading-[22px]
-          "
-        >
-          {lines.map((_, idx) => (
-            <div key={idx} className="h-[22px]">
-              {idx + 1}
-            </div>
-          ))}
-        </div>
+      <div className="flex-1 overflow-y-auto bg-nd-bg/40 p-6 flex flex-col min-h-0">
+        <div className={`
+          mx-auto w-full flex-1 flex min-h-0
+          bg-nd-surface paper-shadow rounded-xl border border-nd-border
+          transition-all duration-300 ease-out overflow-hidden
+          ${widthMode === 'standard' ? 'max-w-[800px]' : widthMode === 'wide' ? 'max-w-[1150px] xl:max-w-[1380px]' : 'max-w-[95%]' }
+        `}>
+          
+          {/* 🔢 Custom Monospace Line Numbers */}
+          <div
+            ref={lineNumbersRef}
+            className="
+              w-12 py-4 border-r border-nd-border bg-nd-surface/40
+              text-right pr-3 font-mono text-[13px] text-nd-text-tertiary/60
+              select-none overflow-hidden shrink-0 leading-[22px]
+            "
+          >
+            {lines.map((_, idx) => (
+              <div key={idx} className="h-[22px]">
+                {idx + 1}
+              </div>
+            ))}
+          </div>
 
-        {/* ✍️ Plain Monospace Textarea Area */}
-        <textarea
-          ref={textareaRef}
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          onScroll={handleScroll}
-          spellCheck={false}
-          readOnly={readOnly}
-          placeholder={readOnly ? t('text.placeholder.readonly') : t('text.placeholder.edit')}
-          className="
-            flex-1 h-full py-4 px-5 bg-transparent border-none outline-none resize-none
-            font-mono text-[13.5px] leading-[22px] text-nd-text-primary
-            placeholder:text-nd-text-tertiary/40
-            focus:ring-0 selection:bg-nd-accent/10
-            overflow-y-auto
-          "
-        />
+          {/* ✍️ Plain Monospace Textarea Area */}
+          <textarea
+            ref={textareaRef}
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            onScroll={handleScroll}
+            spellCheck={false}
+            readOnly={readOnly}
+            placeholder={readOnly ? t('text.placeholder.readonly') : t('text.placeholder.edit')}
+            className="
+              flex-1 h-full py-4 px-5 bg-transparent border-none outline-none resize-none
+              font-mono text-[13.5px] leading-[22px] text-nd-text-primary
+              placeholder:text-nd-text-tertiary/40
+              focus:ring-0 selection:bg-nd-accent/10
+              overflow-y-auto
+            "
+          />
+        </div>
       </div>
 
       {/* 💡 Custom AI Writing Assistant Promo Bottom Bar */}

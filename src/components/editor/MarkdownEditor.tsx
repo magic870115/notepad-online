@@ -83,29 +83,27 @@ export default function MarkdownEditor({ content, onSave, readOnly }: MarkdownEd
           </div>
 
           <div className="flex items-center gap-3">
-            {/* Width Selector shown in Full Preview Mode */}
-            {isFullPreview && (
-              <div className="flex items-center bg-nd-hover/60 rounded-lg p-0.5 border border-nd-border">
-                <button
-                  onClick={() => setWidthMode('standard')}
-                  className={`px-2 py-0.5 text-[11px] font-medium rounded-md transition-all duration-150 ${widthMode === 'standard' ? 'text-nd-accent bg-nd-surface shadow-nd-sm font-semibold' : 'text-nd-text-secondary hover:text-nd-text-primary'}`}
-                >
-                  {t('word.width.standard')}
-                </button>
-                <button
-                  onClick={() => setWidthMode('wide')}
-                  className={`px-2 py-0.5 text-[11px] font-medium rounded-md transition-all duration-150 ${widthMode === 'wide' ? 'text-nd-accent bg-nd-surface shadow-nd-sm font-semibold' : 'text-nd-text-secondary hover:text-nd-text-primary'}`}
-                >
-                  {t('word.width.wide')}
-                </button>
-                <button
-                  onClick={() => setWidthMode('full')}
-                  className={`px-2 py-0.5 text-[11px] font-medium rounded-md transition-all duration-150 ${widthMode === 'full' ? 'text-nd-accent bg-nd-surface shadow-nd-sm font-semibold' : 'text-nd-text-secondary hover:text-nd-text-primary'}`}
-                >
-                  {t('word.width.full')}
-                </button>
-              </div>
-            )}
+            {/* Width Selector shown in All Modes */}
+            <div className="flex items-center bg-nd-hover/60 rounded-lg p-0.5 border border-nd-border">
+              <button
+                onClick={() => setWidthMode('standard')}
+                className={`px-2 py-0.5 text-[11px] font-medium rounded-md transition-all duration-150 ${widthMode === 'standard' ? 'text-nd-accent bg-nd-surface shadow-nd-sm font-semibold' : 'text-nd-text-secondary hover:text-nd-text-primary'}`}
+              >
+                {t('word.width.standard')}
+              </button>
+              <button
+                onClick={() => setWidthMode('wide')}
+                className={`px-2 py-0.5 text-[11px] font-medium rounded-md transition-all duration-150 ${widthMode === 'wide' ? 'text-nd-accent bg-nd-surface shadow-nd-sm font-semibold' : 'text-nd-text-secondary hover:text-nd-text-primary'}`}
+              >
+                {t('word.width.wide')}
+              </button>
+              <button
+                onClick={() => setWidthMode('full')}
+                className={`px-2 py-0.5 text-[11px] font-medium rounded-md transition-all duration-150 ${widthMode === 'full' ? 'text-nd-accent bg-nd-surface shadow-nd-sm font-semibold' : 'text-nd-text-secondary hover:text-nd-text-primary'}`}
+              >
+                {t('word.width.full')}
+              </button>
+            </div>
 
             {/* Toggle Full Preview Mode */}
             <button
@@ -151,9 +149,9 @@ export default function MarkdownEditor({ content, onSave, readOnly }: MarkdownEd
       )}
 
       {/* ByteMD Editor Wrapper with explicit height constraint to enable scrollbars */}
-      <div className="markdown-editor-container flex-1 flex flex-col min-h-0 overflow-hidden">
+      <div className={`markdown-editor-container flex-1 flex flex-col min-h-0 overflow-hidden ${isFullPreview ? '' : 'bg-nd-bg/40 p-6'}`}>
         {readOnly ? (
-          <div className="h-full overflow-y-auto px-6 py-4 bg-nd-surface">
+          <div className="h-full overflow-y-auto px-6 py-4 bg-nd-surface rounded-xl border border-nd-border">
             <Viewer value={value} plugins={plugins} />
           </div>
         ) : isFullPreview ? (
@@ -167,21 +165,30 @@ export default function MarkdownEditor({ content, onSave, readOnly }: MarkdownEd
               </div>
             </div>
           </div>
-        ) : isDesktopSplit ? (
-          <Editor
-            value={value}
-            plugins={plugins}
-            onChange={(v) => setValue(v)}
-          />
-        ) : activeTab === 'edit' ? (
-          <Editor
-            value={value}
-            plugins={plugins}
-            onChange={(v) => setValue(v)}
-          />
         ) : (
-          <div className="h-full overflow-y-auto px-6 py-4 bg-nd-surface">
-            <Viewer value={value} plugins={plugins} />
+          <div className={`
+            mx-auto w-full flex-1 flex flex-col min-h-0
+            bg-nd-surface paper-shadow rounded-xl border border-nd-border
+            transition-all duration-300 ease-out overflow-hidden
+            ${widthClass}
+          `}>
+            {isDesktopSplit ? (
+              <Editor
+                value={value}
+                plugins={plugins}
+                onChange={(v) => setValue(v)}
+              />
+            ) : activeTab === 'edit' ? (
+              <Editor
+                value={value}
+                plugins={plugins}
+                onChange={(v) => setValue(v)}
+              />
+            ) : (
+              <div className="h-full overflow-y-auto px-6 py-4">
+                <Viewer value={value} plugins={plugins} />
+              </div>
+            )}
           </div>
         )}
       </div>

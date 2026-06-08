@@ -12,6 +12,7 @@ interface ExcelEditorProps {
 
 export default function ExcelEditor({ content, onSave, readOnly }: ExcelEditorProps) {
   const { t } = useT()
+  const [widthMode, setWidthMode] = useState<'standard' | 'wide' | 'full'>('wide')
 
   // Track headers and rows in state for dynamic editing and updates
   const [headers, setHeaders] = useState<string[]>(() => [...content.headers])
@@ -295,10 +296,35 @@ export default function ExcelEditor({ content, onSave, readOnly }: ExcelEditorPr
           </div>
         )}
 
+        {/* Width Control Selector */}
+        <div className="flex items-center bg-nd-hover/50 rounded-lg p-0.5 border border-nd-border/30 ml-auto shrink-0">
+          <button
+            onClick={() => setWidthMode('standard')}
+            className={`px-2 py-1 text-[11px] font-medium rounded-md transition-all duration-150 ${widthMode === 'standard' ? 'text-nd-accent bg-nd-surface shadow-nd-sm font-semibold' : 'text-nd-text-secondary hover:text-nd-text-primary'}`}
+            title={t('word.width.standard')}
+          >
+            {t('word.width.standard')}
+          </button>
+          <button
+            onClick={() => setWidthMode('wide')}
+            className={`px-2 py-1 text-[11px] font-medium rounded-md transition-all duration-150 ${widthMode === 'wide' ? 'text-nd-accent bg-nd-surface shadow-nd-sm font-semibold' : 'text-nd-text-secondary hover:text-nd-text-primary'}`}
+            title={t('word.width.wide')}
+          >
+            {t('word.width.wide')}
+          </button>
+          <button
+            onClick={() => setWidthMode('full')}
+            className={`px-2 py-1 text-[11px] font-medium rounded-md transition-all duration-150 ${widthMode === 'full' ? 'text-nd-accent bg-nd-surface shadow-nd-sm font-semibold' : 'text-nd-text-secondary hover:text-nd-text-primary'}`}
+            title={t('word.width.full')}
+          >
+            {t('word.width.full')}
+          </button>
+        </div>
+
         {/* Utilities */}
         <button
           onClick={handleExportCSV}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-white bg-nd-accent hover:bg-nd-accent-hover rounded-lg shadow-sm hover:translate-y-[-0.5px] transition-all duration-200 ml-auto"
+          className="flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-white bg-nd-accent hover:bg-nd-accent-hover rounded-lg shadow-sm hover:translate-y-[-0.5px] transition-all duration-200"
         >
           <Download size={14} />
           <span>{t('excel.export')}</span>
@@ -327,8 +353,15 @@ export default function ExcelEditor({ content, onSave, readOnly }: ExcelEditorPr
       </div>
 
       {/* 📊 The Spreadsheet Grid Grid */}
-      <div className="flex-1 overflow-auto min-h-0 bg-nd-bg/40 relative">
-        <table className="w-max min-w-full border-collapse table-fixed text-[13px]">
+      <div className="flex-1 min-h-0 bg-nd-bg/40 relative p-6 flex flex-col">
+        <div className={`
+          mx-auto w-full flex-1 flex flex-col min-h-0
+          border border-nd-border bg-nd-surface rounded-xl overflow-hidden shadow-nd-lg
+          transition-all duration-300 ease-out
+          ${widthMode === 'standard' ? 'max-w-[900px]' : widthMode === 'wide' ? 'max-w-[1250px] xl:max-w-[1450px]' : 'max-w-[95%]' }
+        `}>
+          <div className="flex-1 overflow-auto min-h-0">
+            <table className="w-max min-w-full border-collapse table-fixed text-[13px]">
           
           {/* Header Row */}
           <thead className="sticky top-0 z-20">
@@ -433,6 +466,8 @@ export default function ExcelEditor({ content, onSave, readOnly }: ExcelEditorPr
             })}
           </tbody>
         </table>
+          </div>
+        </div>
       </div>
 
       {/* 📊 Bottom StatusBar */}

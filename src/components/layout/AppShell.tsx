@@ -608,10 +608,11 @@ export default function AppShell({ locale, dark, theme, onChangeLocale, onToggle
         onThemeChange={onThemeChange}
         onShare={handleShare}
         onSearch={() => setSearchOpen(true)}
-        onZenMode={() => setZenMode(true)}
+        onZenMode={() => setZenMode(!zenMode)}
         onBreadcrumbClick={handleBreadcrumbClick}
         saveStatus={saveStatus}
         onRename={handleRename}
+        zenMode={zenMode}
       />
 
       <div className="flex-1 flex min-h-0 overflow-hidden">

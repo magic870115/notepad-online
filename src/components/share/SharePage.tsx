@@ -54,7 +54,7 @@ export default function SharePage({
   onBack,
 }: SharePageProps) {
   const { t } = useT()
-  const [widthMode, setWidthMode] = useState<'standard' | 'wide' | 'full'>('standard')
+  const [widthMode, setWidthMode] = useState<'standard' | 'wide' | 'full'>('wide')
   const permConfig = permissionConfig[permission]
   const PermIcon = permConfig.icon
 

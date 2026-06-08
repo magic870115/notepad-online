@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Search, Menu, Share2, Maximize2, Languages, UserIcon } from 'lucide-react'
+import { Search, Menu, Share2, Maximize2, Minimize2, Languages, UserIcon } from 'lucide-react'
 import { useUser, useClerk } from '@clerk/nextjs'
 import type { Collaborator, FileNode } from '../../types'
 import { useT } from '../../i18n/LocaleContext'
@@ -25,6 +25,7 @@ interface TopBarProps {
   onBreadcrumbClick: (index: number) => void
   saveStatus: 'synced' | 'saving' | 'saved'
   onRename?: (nodeId: string, newName: string) => void
+  zenMode?: boolean
 }
 
 export default function TopBar({
@@ -44,6 +45,7 @@ export default function TopBar({
   onBreadcrumbClick,
   saveStatus,
   onRename,
+  zenMode = false,
 }: TopBarProps) {
   const { t } = useT()
 
@@ -184,17 +186,17 @@ export default function TopBar({
         {currentFile && currentFile.type === 'file' && (
           <button
             onClick={onZenMode}
-            className="
-              p-1.5 rounded-md
-              text-nd-text-secondary hover:text-nd-text-primary
-              hover:bg-nd-hover
-              transition-all duration-200 ease-out
-              hover:translate-y-[-0.5px] active:scale-95
-            "
-            aria-label={t('zen.enter')}
-            title={t('zen.enter')}
+            className={`
+              p-1.5 rounded-md transition-all duration-200 ease-out
+              hover:translate-y-[-0.5px] active:scale-95 cursor-pointer
+              ${zenMode 
+                ? 'text-nd-accent bg-nd-accent/10 border border-nd-accent/20' 
+                : 'text-nd-text-secondary hover:text-nd-text-primary hover:bg-nd-hover'}
+            `}
+            aria-label={zenMode ? t('zen.exit') : t('zen.enter')}
+            title={zenMode ? t('zen.exit') : t('zen.enter')}
           >
-            <Maximize2 size={15} />
+            {zenMode ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
           </button>
         )}
 

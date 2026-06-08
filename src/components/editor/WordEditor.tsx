@@ -67,7 +67,7 @@ export default function WordEditor({
   }, [])
   
   // Custom states for interactive features
-  const [widthMode, setWidthMode] = useState<'standard' | 'wide' | 'full'>('standard')
+  const [widthMode, setWidthMode] = useState<'standard' | 'wide' | 'full'>('wide')
   const [slashMenu, setSlashMenu] = useState<{ open: boolean; x: number; y: number }>({ open: false, x: 0, y: 0 })
 
   // Get logged-in Clerk user details for collaboration awareness

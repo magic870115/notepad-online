@@ -73,7 +73,7 @@ function ShareClientContent({ token, doc, initialContent }: ShareClientPageProps
   
   const [dark, setDark] = useState(false)
   const [theme, setTheme] = useState<'iris' | 'emerald' | 'amber' | 'crimson' | 'midnight'>('iris')
-  const [widthMode, setWidthMode] = useState<'standard' | 'wide' | 'full'>('standard')
+  const [widthMode, setWidthMode] = useState<'standard' | 'wide' | 'full'>('wide')
   const [mounted, setMounted] = useState(false)
 
   // Initialize theme settings to prevent Hydration Mismatches

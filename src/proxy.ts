@@ -8,11 +8,16 @@ const isPublicRoute = createRouteMatcher([
   '/api/share/(.*)', // 分享文档数据 API 也设为公开
 ])
 
-export const proxy = clerkMiddleware(async (auth, req) => {
+const middleware = clerkMiddleware(async (auth, req) => {
+  console.log("[Proxy] Request intercepted by clerkMiddleware:", req.nextUrl.pathname)
   if (!isPublicRoute(req)) {
+    console.log("[Proxy] Route is protected, checking auth for:", req.nextUrl.pathname)
     await auth.protect()
   }
 })
+
+export const proxy = middleware
+export default middleware
 
 export const config = {
   matcher: [

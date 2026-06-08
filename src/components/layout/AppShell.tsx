@@ -8,6 +8,7 @@ import TopBar from './TopBar'
 import MobileDrawer from './MobileDrawer'
 import ZenMode from '../editor/ZenMode'
 import dynamic from 'next/dynamic'
+import { useUser } from '@clerk/nextjs'
 
 const EditorLoading = () => {
   const { t } = useT()
@@ -106,6 +107,7 @@ interface AppShellProps {
 
 export default function AppShell({ locale, dark, theme, onChangeLocale, onToggleDark, onThemeChange, onPreviewShare }: AppShellProps) {
   const { t } = useT()
+  const { isLoaded: isUserLoaded, isSignedIn } = useUser()
   const handleToggleLocale = useCallback(() => {
     onChangeLocale(locale === 'zh' ? 'en' : 'zh')
   }, [locale, onChangeLocale])
@@ -237,10 +239,12 @@ export default function AppShell({ locale, dark, theme, onChangeLocale, onToggle
     }
   }, [activeFileId])
 
-  // 初始加载文件树
+  // 初始加载文件树，并在 Clerk 登录状态加载完成且已登录时触发/重试
   useEffect(() => {
-    fetchTree(true)
-  }, [])
+    if (isUserLoaded && isSignedIn) {
+      fetchTree(true)
+    }
+  }, [isUserLoaded, isSignedIn, fetchTree])
 
   // 同步当前激活文件到选择状态
   useEffect(() => {

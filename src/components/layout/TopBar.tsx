@@ -56,21 +56,48 @@ export default function TopBar({
   const { signOut, openUserProfile } = useClerk()
   const [showUserMenu, setShowUserMenu] = useState(false)
   const [avatarError, setAvatarError] = useState(false)
+  const [avatarLoaded, setAvatarLoaded] = useState(false)
 
-  // Reset avatarError if user changes
+  // Reset states if user changes
   useEffect(() => {
     setAvatarError(false)
+    setAvatarLoaded(false)
   }, [user?.id])
+
+  // Dynamic timeout for avatar image loading to prevent network hang/blocking (e.g. Google avatar blocked)
+  useEffect(() => {
+    if (isSignedIn && user?.imageUrl && !avatarLoaded && !avatarError) {
+      const timer = setTimeout(() => {
+        if (!avatarLoaded) {
+          console.log("[Avatar] Load timed out after 1.5s, falling back to initials")
+          setAvatarError(true)
+        }
+      }, 1500)
+      return () => clearTimeout(timer)
+    }
+  }, [user?.id, isSignedIn, avatarLoaded, avatarError])
 
   const handleDropdownLogout = async () => {
     setShowUserMenu(false)
     try {
-      if (isLoaded && typeof signOut === 'function') {
+      // 1. Try window.Clerk first (React SDK might be loading, but JS SDK could be ready)
+      if (typeof window !== 'undefined' && (window as any).Clerk) {
+        await (window as any).Clerk.signOut()
+      }
+      // 2. Try React SDK signOut
+      else if (isLoaded && typeof signOut === 'function') {
         await signOut()
       }
     } catch (err) {
       console.error("Clerk signOut failed", err)
     }
+
+    // 3. Bulletproof fallback: clear local Clerk cookies to force signed-out state
+    if (typeof document !== 'undefined') {
+      document.cookie = "__session=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;"
+      document.cookie = "__client_uids=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;"
+    }
+
     window.location.href = '/sign-in'
   }
 
@@ -382,6 +409,7 @@ export default function TopBar({
                 <img
                   src={user.imageUrl}
                   alt="Avatar"
+                  onLoad={() => setAvatarLoaded(true)}
                   onError={() => setAvatarError(true)}
                   className="h-full w-full object-cover"
                 />

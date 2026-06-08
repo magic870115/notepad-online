@@ -60,6 +60,27 @@ export default function TopBar({
     setAvatarError(false)
   }, [user?.id])
 
+  const handleDropdownLogout = async () => {
+    setShowUserMenu(false)
+    try {
+      if (isLoaded && typeof signOut === 'function') {
+        await signOut()
+      }
+    } catch (err) {
+      console.error("Clerk signOut failed", err)
+    }
+    window.location.href = '/sign-in'
+  }
+
+  const handleDropdownProfile = () => {
+    setShowUserMenu(false)
+    if (isLoaded && typeof openUserProfile === 'function') {
+      openUserProfile()
+    } else {
+      window.location.href = '/sign-in'
+    }
+  }
+
   // Sync state if active file changes
   useEffect(() => {
     setIsEditingName(false)
@@ -333,88 +354,123 @@ export default function TopBar({
 
         {/* Clerk User Button with Custom Dropdown & Image Error Fallback */}
         <div className="flex items-center shrink-0">
-          {!isLoaded ? (
-            <div className="h-7 w-7 rounded-full flex items-center justify-center bg-nd-hover border border-nd-border-light">
-              <div className="w-3.5 h-3.5 rounded-full border border-nd-text-tertiary border-t-transparent animate-spin" />
-            </div>
-          ) : isSignedIn ? (
-            <div className="relative">
-              <button
-                onClick={() => setShowUserMenu(!showUserMenu)}
-                className="
-                  h-7 w-7 rounded-full flex items-center justify-center bg-nd-hover text-nd-text-secondary
-                  overflow-hidden transition-all duration-200 hover:scale-105 active:scale-95 border border-nd-border-light cursor-pointer
-                "
-                title={user?.fullName || user?.primaryEmailAddress?.emailAddress || 'User Profile'}
-              >
-                {user?.imageUrl && !avatarError ? (
-                  <img
-                    src={user.imageUrl}
-                    alt="Avatar"
-                    onError={() => setAvatarError(true)}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <span className="text-[12px] font-semibold text-nd-text-primary">
-                    {user?.firstName ? user.firstName[0].toUpperCase() : <UserIcon size={15} />}
-                  </span>
-                )}
-              </button>
-
-              {showUserMenu && (
-                <div className="absolute right-0 top-full mt-2.5 z-50">
-                  {/* Click-away backdrop */}
-                  <div className="fixed inset-0" onClick={() => setShowUserMenu(false)} />
-                  <div className="
-                    relative bg-nd-surface border border-nd-border
-                    rounded-lg shadow-nd-lg py-1.5 min-w-[200px]
-                    animate-[scaleIn_120ms_ease-out]
-                  ">
-                    {/* User info header */}
-                    <div className="px-3 py-2 border-b border-nd-border mb-1">
-                      <p className="text-[13px] font-semibold text-nd-text-primary truncate">
-                        {user?.fullName || user?.firstName || 'User'}
-                      </p>
-                      <p className="text-[11px] text-nd-text-tertiary truncate mt-0.5">
-                        {user?.primaryEmailAddress?.emailAddress}
-                      </p>
-                    </div>
-
-                    {/* Actions */}
-                    <button
-                      onClick={() => {
-                        setShowUserMenu(false)
-                        openUserProfile()
-                      }}
-                      className="w-full flex items-center gap-2 px-3 py-1.5 text-[13px] text-nd-text-secondary hover:text-nd-text-primary hover:bg-nd-hover transition-all duration-150 text-left cursor-pointer"
-                    >
-                      <span>{t('user.profile')}</span>
-                    </button>
-                    <button
-                      onClick={() => {
-                        setShowUserMenu(false)
-                        signOut()
-                      }}
-                      className="w-full flex items-center gap-2 px-3 py-1.5 text-[13px] text-red-500 hover:text-red-600 hover:bg-red-500/5 transition-all duration-150 text-left cursor-pointer"
-                    >
-                      <span>{t('user.logout')}</span>
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          ) : (
-            <a
-              href="/sign-in"
+          <div className="relative">
+            <button
+              onClick={() => setShowUserMenu(!showUserMenu)}
               className="
                 h-7 w-7 rounded-full flex items-center justify-center bg-nd-hover text-nd-text-secondary
-                hover:text-nd-text-primary hover:bg-nd-active transition-all duration-200 hover:scale-105 active:scale-95 border border-nd-border-light cursor-pointer
+                overflow-hidden transition-all duration-200 hover:scale-105 active:scale-95 border border-nd-border-light cursor-pointer relative
               "
-              title="Click to Sign In"
+              title={
+                !isLoaded 
+                  ? 'Loading Account...' 
+                  : isSignedIn 
+                    ? (user?.fullName || user?.primaryEmailAddress?.emailAddress || 'User Profile') 
+                    : 'Click to Sign In'
+              }
             >
-              <UserIcon size={15} />
-            </a>
-          )}
+              {!isLoaded ? (
+                <>
+                  <UserIcon size={15} />
+                  <div className="absolute inset-0 bg-black/5 flex items-center justify-center">
+                    <div className="w-3.5 h-3.5 rounded-full border border-nd-text-tertiary border-t-transparent animate-spin" />
+                  </div>
+                </>
+              ) : isSignedIn && user?.imageUrl && !avatarError ? (
+                <img
+                  src={user.imageUrl}
+                  alt="Avatar"
+                  onError={() => setAvatarError(true)}
+                  className="h-full w-full object-cover"
+                />
+              ) : isSignedIn ? (
+                <span className="text-[12px] font-semibold text-nd-text-primary">
+                  {user?.firstName ? user.firstName[0].toUpperCase() : <UserIcon size={15} />}
+                </span>
+              ) : (
+                <UserIcon size={15} />
+              )}
+            </button>
+
+            {showUserMenu && (
+              <div className="absolute right-0 top-full mt-2.5 z-50">
+                {/* Click-away backdrop */}
+                <div className="fixed inset-0" onClick={() => setShowUserMenu(false)} />
+                <div className="
+                  relative bg-nd-surface border border-nd-border
+                  rounded-lg shadow-nd-lg py-1.5 min-w-[200px]
+                  animate-[scaleIn_120ms_ease-out]
+                ">
+                  {/* User info header */}
+                  <div className="px-3 py-2 border-b border-nd-border mb-1">
+                    {!isLoaded ? (
+                      <>
+                        <p className="text-[13px] font-semibold text-nd-text-primary truncate">
+                          {locale === 'zh' ? '账号加载中...' : 'Loading account...'}
+                        </p>
+                        <p className="text-[11px] text-nd-text-tertiary truncate mt-0.5">
+                          {locale === 'zh' ? '连接服务中...' : 'Connecting...'}
+                        </p>
+                      </>
+                    ) : isSignedIn ? (
+                      <>
+                        <p className="text-[13px] font-semibold text-nd-text-primary truncate">
+                          {user?.fullName || user?.firstName || 'User'}
+                        </p>
+                        <p className="text-[11px] text-nd-text-tertiary truncate mt-0.5">
+                          {user?.primaryEmailAddress?.emailAddress}
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <p className="text-[13px] font-semibold text-nd-text-primary truncate">
+                          {locale === 'zh' ? '未登录' : 'Not Logged In'}
+                        </p>
+                        <p className="text-[11px] text-nd-text-tertiary truncate mt-0.5">
+                          {locale === 'zh' ? '访客模式' : 'Guest Mode'}
+                        </p>
+                      </>
+                    )}
+                  </div>
+
+                  {/* Actions */}
+                  {!isLoaded ? (
+                    <button
+                      onClick={handleDropdownLogout}
+                      className="w-full flex items-center gap-2 px-3 py-1.5 text-[13px] text-red-500 hover:text-red-600 hover:bg-red-500/5 transition-all duration-150 text-left cursor-pointer"
+                    >
+                      <span>{locale === 'zh' ? '强制退出登录' : 'Force Log Out'}</span>
+                    </button>
+                  ) : isSignedIn ? (
+                    <>
+                      <button
+                        onClick={handleDropdownProfile}
+                        className="w-full flex items-center gap-2 px-3 py-1.5 text-[13px] text-nd-text-secondary hover:text-nd-text-primary hover:bg-nd-hover transition-all duration-150 text-left cursor-pointer"
+                      >
+                        <span>{t('user.profile')}</span>
+                      </button>
+                      <button
+                        onClick={handleDropdownLogout}
+                        className="w-full flex items-center gap-2 px-3 py-1.5 text-[13px] text-red-500 hover:text-red-600 hover:bg-red-500/5 transition-all duration-150 text-left cursor-pointer"
+                      >
+                        <span>{t('user.logout')}</span>
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      onClick={() => {
+                        setShowUserMenu(false)
+                        window.location.href = '/sign-in'
+                      }}
+                      className="w-full flex items-center gap-2 px-3 py-1.5 text-[13px] text-nd-accent hover:text-nd-accent-hover hover:bg-nd-accent/5 transition-all duration-150 text-left cursor-pointer"
+                    >
+                      <span>{locale === 'zh' ? '立即登录' : 'Sign In'}</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </header>

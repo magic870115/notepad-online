@@ -67,7 +67,7 @@ export default function WordEditor({
   }, [])
   
   // Custom states for interactive features
-  const [widthMode, setWidthMode] = useState<'standard' | 'wide' | 'full'>('wide')
+  const [widthMode, setWidthMode] = useState<'standard' | 'wide' | 'full'>('standard')
   const [slashMenu, setSlashMenu] = useState<{ open: boolean; x: number; y: number }>({ open: false, x: 0, y: 0 })
 
   // Get logged-in Clerk user details for collaboration awareness
@@ -368,125 +368,128 @@ export default function WordEditor({
       `}>
         
         {/* 🛠️ Breathtaking Google Docs/MS Word Style Sticky Formatting Toolbar */}
-        {!readOnly && (
         <div className="
           sticky top-0 z-30 flex flex-wrap items-center gap-1.5 px-8 py-3.5
           bg-nd-surface/95 backdrop-blur-md border-b border-nd-border
         ">
-          {/* Headings */}
-          <button
-            onClick={() => editor?.chain().focus().toggleHeading({ level: 1 }).run()}
-            className={`
-              px-2 py-1 rounded text-[12px] font-extrabold transition-all duration-150
-              ${editor?.isActive('heading', { level: 1 }) ? 'text-nd-accent bg-nd-accent/10' : 'text-nd-text-secondary hover:bg-nd-hover'}
-            `}
-            title="Heading 1"
-          >
-            H1
-          </button>
-          <button
-            onClick={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()}
-            className={`
-              px-2 py-1 rounded text-[12px] font-bold transition-all duration-150
-              ${editor?.isActive('heading', { level: 2 }) ? 'text-nd-accent bg-nd-accent/10' : 'text-nd-text-secondary hover:bg-nd-hover'}
-            `}
-            title="Heading 2"
-          >
-            H2
-          </button>
-          <button
-            onClick={() => editor?.chain().focus().toggleHeading({ level: 3 }).run()}
-            className={`
-              px-2 py-1 rounded text-[12px] font-semibold transition-all duration-150
-              ${editor?.isActive('heading', { level: 3 }) ? 'text-nd-accent bg-nd-accent/10' : 'text-nd-text-secondary hover:bg-nd-hover'}
-            `}
-            title="Heading 3"
-          >
-            H3
-          </button>
+          {!readOnly ? (
+            <>
+              {/* Headings */}
+              <button
+                onClick={() => editor?.chain().focus().toggleHeading({ level: 1 }).run()}
+                className={`
+                  px-2 py-1 rounded text-[12px] font-extrabold transition-all duration-150
+                  ${editor?.isActive('heading', { level: 1 }) ? 'text-nd-accent bg-nd-accent/10' : 'text-nd-text-secondary hover:bg-nd-hover'}
+                `}
+                title="Heading 1"
+              >
+                H1
+              </button>
+              <button
+                onClick={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()}
+                className={`
+                  px-2 py-1 rounded text-[12px] font-bold transition-all duration-150
+                  ${editor?.isActive('heading', { level: 2 }) ? 'text-nd-accent bg-nd-accent/10' : 'text-nd-text-secondary hover:bg-nd-hover'}
+                `}
+                title="Heading 2"
+              >
+                H2
+              </button>
+              <button
+                onClick={() => editor?.chain().focus().toggleHeading({ level: 3 }).run()}
+                className={`
+                  px-2 py-1 rounded text-[12px] font-semibold transition-all duration-150
+                  ${editor?.isActive('heading', { level: 3 }) ? 'text-nd-accent bg-nd-accent/10' : 'text-nd-text-secondary hover:bg-nd-hover'}
+                `}
+                title="Heading 3"
+              >
+                H3
+              </button>
 
-          <div className="w-px h-4 bg-nd-border mx-1 shrink-0" />
+              <div className="w-px h-4 bg-nd-border mx-1 shrink-0" />
 
-          {/* Bold, Italic, Underline */}
-          <button
-            onClick={() => editor?.chain().focus().toggleBold().run()}
-            className={`p-1.5 rounded transition-all duration-150 ${editor?.isActive('bold') ? 'text-nd-accent bg-nd-accent/10' : 'text-nd-text-secondary hover:bg-nd-hover'}`}
-            title="Bold (Ctrl+B)"
-          >
-            <Bold size={15} />
-          </button>
-          <button
-            onClick={() => editor?.chain().focus().toggleItalic().run()}
-            className={`p-1.5 rounded transition-all duration-150 ${editor?.isActive('italic') ? 'text-nd-accent bg-nd-accent/10' : 'text-nd-text-secondary hover:bg-nd-hover'}`}
-            title="Italic (Ctrl+I)"
-          >
-            <Italic size={15} />
-          </button>
-          <button
-            onClick={() => editor?.chain().focus().toggleUnderline().run()}
-            className={`p-1.5 rounded transition-all duration-150 ${editor?.isActive('underline') ? 'text-nd-accent bg-nd-accent/10' : 'text-nd-text-secondary hover:bg-nd-hover'}`}
-            title="Underline (Ctrl+U)"
-          >
-            <UnderlineIcon size={15} />
-          </button>
+              {/* Bold, Italic, Underline */}
+              <button
+                onClick={() => editor?.chain().focus().toggleBold().run()}
+                className={`p-1.5 rounded transition-all duration-150 ${editor?.isActive('bold') ? 'text-nd-accent bg-nd-accent/10' : 'text-nd-text-secondary hover:bg-nd-hover'}`}
+                title="Bold (Ctrl+B)"
+              >
+                <Bold size={15} />
+              </button>
+              <button
+                onClick={() => editor?.chain().focus().toggleItalic().run()}
+                className={`p-1.5 rounded transition-all duration-150 ${editor?.isActive('italic') ? 'text-nd-accent bg-nd-accent/10' : 'text-nd-text-secondary hover:bg-nd-hover'}`}
+                title="Italic (Ctrl+I)"
+              >
+                <Italic size={15} />
+              </button>
+              <button
+                onClick={() => editor?.chain().focus().toggleUnderline().run()}
+                className={`p-1.5 rounded transition-all duration-150 ${editor?.isActive('underline') ? 'text-nd-accent bg-nd-accent/10' : 'text-nd-text-secondary hover:bg-nd-hover'}`}
+                title="Underline (Ctrl+U)"
+              >
+                <UnderlineIcon size={15} />
+              </button>
 
-          <div className="w-px h-4 bg-nd-border mx-1 shrink-0" />
+              <div className="w-px h-4 bg-nd-border mx-1 shrink-0" />
 
-          {/* Bullet List & Ordered List */}
-          <button
-            onClick={() => editor?.chain().focus().toggleBulletList().run()}
-            className={`p-1.5 rounded transition-all duration-150 ${editor?.isActive('bulletList') ? 'text-nd-accent bg-nd-accent/10' : 'text-nd-text-secondary hover:bg-nd-hover'}`}
-            title="Bullet List"
-          >
-            <List size={15} />
-          </button>
-          <button
-            onClick={() => editor?.chain().focus().toggleOrderedList().run()}
-            className={`p-1.5 rounded transition-all duration-150 ${editor?.isActive('orderedList') ? 'text-nd-accent bg-nd-accent/10' : 'text-nd-text-secondary hover:bg-nd-hover'}`}
-            title="Numbered List"
-          >
-            <ListOrdered size={15} />
-          </button>
+              {/* Bullet List & Ordered List */}
+              <button
+                onClick={() => editor?.chain().focus().toggleBulletList().run()}
+                className={`p-1.5 rounded transition-all duration-150 ${editor?.isActive('bulletList') ? 'text-nd-accent bg-nd-accent/10' : 'text-nd-text-secondary hover:bg-nd-hover'}`}
+                title="Bullet List"
+              >
+                <List size={15} />
+              </button>
+              <button
+                onClick={() => editor?.chain().focus().toggleOrderedList().run()}
+                className={`p-1.5 rounded transition-all duration-150 ${editor?.isActive('orderedList') ? 'text-nd-accent bg-nd-accent/10' : 'text-nd-text-secondary hover:bg-nd-hover'}`}
+                title="Numbered List"
+              >
+                <ListOrdered size={15} />
+              </button>
 
-          <div className="w-px h-4 bg-nd-border mx-1 shrink-0" />
+              <div className="w-px h-4 bg-nd-border mx-1 shrink-0" />
 
-          {/* Blockquote & Code */}
-          <button
-            onClick={() => editor?.chain().focus().toggleBlockquote().run()}
-            className={`p-1.5 rounded transition-all duration-150 ${editor?.isActive('blockquote') ? 'text-nd-accent bg-nd-accent/10' : 'text-nd-text-secondary hover:bg-nd-hover'}`}
-            title="Blockquote"
-          >
-            <Quote size={14} />
-          </button>
-          <button
-            onClick={() => editor?.chain().focus().toggleCode().run()}
-            className={`p-1.5 rounded transition-all duration-150 ${editor?.isActive('code') ? 'text-nd-accent bg-nd-accent/10' : 'text-nd-text-secondary hover:bg-nd-hover'}`}
-            title="Inline Code"
-          >
-            <Code size={14} />
-          </button>
+              {/* Blockquote & Code */}
+              <button
+                onClick={() => editor?.chain().focus().toggleBlockquote().run()}
+                className={`p-1.5 rounded transition-all duration-150 ${editor?.isActive('blockquote') ? 'text-nd-accent bg-nd-accent/10' : 'text-nd-text-secondary hover:bg-nd-hover'}`}
+                title="Blockquote"
+              >
+                <Quote size={14} />
+              </button>
+              <button
+                onClick={() => editor?.chain().focus().toggleCode().run()}
+                className={`p-1.5 rounded transition-all duration-150 ${editor?.isActive('code') ? 'text-nd-accent bg-nd-accent/10' : 'text-nd-text-secondary hover:bg-nd-hover'}`}
+                title="Inline Code"
+              >
+                <Code size={14} />
+              </button>
 
-          <div className="w-px h-4 bg-nd-border mx-1 shrink-0" />
+              <div className="w-px h-4 bg-nd-border mx-1 shrink-0" />
 
-          {/* Undo & Redo */}
-          <button
-            onClick={() => editor?.chain().focus().undo().run()}
-            disabled={!editor?.can().undo()}
-            className="p-1.5 rounded text-nd-text-secondary hover:bg-nd-hover disabled:opacity-30 transition-all duration-150"
-            title="Undo"
-          >
-            <Undo size={14} />
-          </button>
-          <button
-            onClick={() => editor?.chain().focus().redo().run()}
-            disabled={!editor?.can().redo()}
-            className="p-1.5 rounded text-nd-text-secondary hover:bg-nd-hover disabled:opacity-30 transition-all duration-150"
-            title="Redo"
-          >
-            <Redo size={14} />
-          </button>
+              {/* Undo & Redo */}
+              <button
+                onClick={() => editor?.chain().focus().undo().run()}
+                disabled={!editor?.can().undo()}
+                className="p-1.5 rounded text-nd-text-secondary hover:bg-nd-hover disabled:opacity-30 transition-all duration-150"
+                title="Undo"
+              >
+                <Undo size={14} />
+              </button>
+              <button
+                onClick={() => editor?.chain().focus().redo().run()}
+                disabled={!editor?.can().redo()}
+                className="p-1.5 rounded text-nd-text-secondary hover:bg-nd-hover disabled:opacity-30 transition-all duration-150"
+                title="Redo"
+              >
+                <Redo size={14} />
+              </button>
 
-          <div className="w-px h-4 bg-nd-border mx-1 shrink-0" />
+              <div className="w-px h-4 bg-nd-border mx-1 shrink-0" />
+            </>
+          ) : null}
 
           {/* Width Control Selector */}
           <div className="flex items-center bg-nd-hover/50 rounded-lg p-0.5 border border-nd-border/30">
@@ -519,7 +522,6 @@ export default function WordEditor({
             <span className="text-[11px] font-bold text-nd-accent tracking-wide uppercase">Word v2.0</span>
           </div>
         </div>
-        )}
 
         {/* Paper Header */}
         <div className="px-10 pt-8 pb-3 flex items-center justify-between border-b border-nd-border/20">

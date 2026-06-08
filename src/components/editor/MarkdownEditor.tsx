@@ -53,7 +53,7 @@ export default function MarkdownEditor({ content, onSave, readOnly }: MarkdownEd
   const [activeTab, setActiveTab] = useState<'edit' | 'preview'>('edit')
   const [isDesktopSplit, setIsDesktopSplit] = useState(true)
   const [isFullPreview, setIsFullPreview] = useState(false)
-  const [widthMode, setWidthMode] = useState<'standard' | 'wide' | 'full'>('wide')
+  const [widthMode, setWidthMode] = useState<'standard' | 'wide' | 'full'>('full')
 
   const widthClass = widthMode === 'standard' 
     ? 'max-w-[800px]' 

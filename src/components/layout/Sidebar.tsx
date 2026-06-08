@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback } from 'react'
 import {
-  ChevronRight, Plus, FolderPlus,
+  ChevronRight, Plus, FolderPlus, Trash2
 } from 'lucide-react'
 import type { FileNode } from '../../types'
 import { useT } from '../../i18n/LocaleContext'
@@ -229,8 +229,25 @@ function TreeNode({
           <span className="truncate text-[14px] leading-tight">{node.name}</span>
         )}
 
-        {isActive && !isRenaming && (
-          <div className="ml-auto h-1.5 w-1.5 rounded-full bg-nd-accent shrink-0" />
+        {isHovered && !isRenaming ? (
+          <button
+            onClick={(e) => {
+              e.stopPropagation()
+              onDelete(node.id)
+            }}
+            className="
+              ml-auto p-1 rounded hover:bg-nd-hover text-nd-text-tertiary hover:text-red-500
+              transition-colors duration-150 active:scale-95 shrink-0 cursor-pointer
+            "
+            title={t('sidebar.delete') || 'Delete'}
+            aria-label={`Delete ${node.name}`}
+          >
+            <Trash2 size={13} />
+          </button>
+        ) : (
+          isActive && !isRenaming && (
+            <div className="ml-auto h-1.5 w-1.5 rounded-full bg-nd-accent shrink-0" />
+          )
         )}
 
         {/* Drag over indicator */}

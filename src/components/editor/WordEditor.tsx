@@ -197,7 +197,7 @@ export default function WordEditor({
     }),
     editorProps: {
       attributes: {
-        class: 'prose prose-sm max-w-none outline-none min-h-[500px] px-10 py-8 text-body text-nd-text-primary selection:bg-nd-accent-muted/20 leading-[1.8]',
+        class: 'prose prose-sm max-w-none outline-none min-h-[500px] flex-1 px-4 py-4 sm:px-10 sm:py-8 text-body text-nd-text-primary selection:bg-nd-accent-muted/20 leading-[1.8]',
       },
     },
     onUpdate({ editor }) {
@@ -307,7 +307,7 @@ export default function WordEditor({
   return (
     <div 
       ref={editorContainerRef}
-      className="flex-1 h-full min-h-0 overflow-y-auto editor-workspace-mesh relative"
+      className="flex-1 h-full min-h-0 overflow-y-auto editor-workspace-mesh relative flex flex-col sm:p-6"
     >
 
       {/* ⚡ Slash Command Menu */}
@@ -360,16 +360,16 @@ export default function WordEditor({
 
       {/* Paper container */}
       <div className={`
-        w-full mx-auto my-6
-        bg-nd-surface paper-shadow rounded-xl
-        transition-all duration-300 ease-out border border-nd-border
-        overflow-hidden
+        w-full mx-auto my-0
+        bg-nd-surface paper-shadow rounded-none sm:rounded-xl
+        transition-all duration-300 ease-out border-0 sm:border border-nd-border
+        overflow-hidden flex-1 flex flex-col
         ${widthMode === 'standard' ? 'max-w-[800px]' : widthMode === 'wide' ? 'max-w-[1080px]' : 'max-w-[95%]'}
       `}>
         
         {/* 🛠️ Breathtaking Google Docs/MS Word Style Sticky Formatting Toolbar */}
         <div className="
-          sticky top-0 z-30 flex flex-wrap items-center gap-1.5 px-8 py-3.5
+          sticky top-0 z-30 flex flex-nowrap overflow-x-auto whitespace-nowrap scrollbar-none items-center gap-1.5 px-4 py-2.5 sm:px-8 sm:py-3.5
           bg-nd-surface/95 backdrop-blur-md border-b border-nd-border
         ">
           {!readOnly ? (
@@ -378,7 +378,7 @@ export default function WordEditor({
               <button
                 onClick={() => editor?.chain().focus().toggleHeading({ level: 1 }).run()}
                 className={`
-                  px-2 py-1 rounded text-[12px] font-extrabold transition-all duration-150
+                  shrink-0 px-2 py-1 rounded text-[12px] font-extrabold transition-all duration-150
                   ${editor?.isActive('heading', { level: 1 }) ? 'text-nd-accent bg-nd-accent/10' : 'text-nd-text-secondary hover:bg-nd-hover'}
                 `}
                 title="Heading 1"
@@ -388,7 +388,7 @@ export default function WordEditor({
               <button
                 onClick={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()}
                 className={`
-                  px-2 py-1 rounded text-[12px] font-bold transition-all duration-150
+                  shrink-0 px-2 py-1 rounded text-[12px] font-bold transition-all duration-150
                   ${editor?.isActive('heading', { level: 2 }) ? 'text-nd-accent bg-nd-accent/10' : 'text-nd-text-secondary hover:bg-nd-hover'}
                 `}
                 title="Heading 2"
@@ -398,7 +398,7 @@ export default function WordEditor({
               <button
                 onClick={() => editor?.chain().focus().toggleHeading({ level: 3 }).run()}
                 className={`
-                  px-2 py-1 rounded text-[12px] font-semibold transition-all duration-150
+                  shrink-0 px-2 py-1 rounded text-[12px] font-semibold transition-all duration-150
                   ${editor?.isActive('heading', { level: 3 }) ? 'text-nd-accent bg-nd-accent/10' : 'text-nd-text-secondary hover:bg-nd-hover'}
                 `}
                 title="Heading 3"
@@ -411,21 +411,21 @@ export default function WordEditor({
               {/* Bold, Italic, Underline */}
               <button
                 onClick={() => editor?.chain().focus().toggleBold().run()}
-                className={`p-1.5 rounded transition-all duration-150 ${editor?.isActive('bold') ? 'text-nd-accent bg-nd-accent/10' : 'text-nd-text-secondary hover:bg-nd-hover'}`}
+                className={`shrink-0 p-1.5 rounded transition-all duration-150 ${editor?.isActive('bold') ? 'text-nd-accent bg-nd-accent/10' : 'text-nd-text-secondary hover:bg-nd-hover'}`}
                 title="Bold (Ctrl+B)"
               >
                 <Bold size={15} />
               </button>
               <button
                 onClick={() => editor?.chain().focus().toggleItalic().run()}
-                className={`p-1.5 rounded transition-all duration-150 ${editor?.isActive('italic') ? 'text-nd-accent bg-nd-accent/10' : 'text-nd-text-secondary hover:bg-nd-hover'}`}
+                className={`shrink-0 p-1.5 rounded transition-all duration-150 ${editor?.isActive('italic') ? 'text-nd-accent bg-nd-accent/10' : 'text-nd-text-secondary hover:bg-nd-hover'}`}
                 title="Italic (Ctrl+I)"
               >
                 <Italic size={15} />
               </button>
               <button
                 onClick={() => editor?.chain().focus().toggleUnderline().run()}
-                className={`p-1.5 rounded transition-all duration-150 ${editor?.isActive('underline') ? 'text-nd-accent bg-nd-accent/10' : 'text-nd-text-secondary hover:bg-nd-hover'}`}
+                className={`shrink-0 p-1.5 rounded transition-all duration-150 ${editor?.isActive('underline') ? 'text-nd-accent bg-nd-accent/10' : 'text-nd-text-secondary hover:bg-nd-hover'}`}
                 title="Underline (Ctrl+U)"
               >
                 <UnderlineIcon size={15} />
@@ -436,14 +436,14 @@ export default function WordEditor({
               {/* Bullet List & Ordered List */}
               <button
                 onClick={() => editor?.chain().focus().toggleBulletList().run()}
-                className={`p-1.5 rounded transition-all duration-150 ${editor?.isActive('bulletList') ? 'text-nd-accent bg-nd-accent/10' : 'text-nd-text-secondary hover:bg-nd-hover'}`}
+                className={`shrink-0 p-1.5 rounded transition-all duration-150 ${editor?.isActive('bulletList') ? 'text-nd-accent bg-nd-accent/10' : 'text-nd-text-secondary hover:bg-nd-hover'}`}
                 title="Bullet List"
               >
                 <List size={15} />
               </button>
               <button
                 onClick={() => editor?.chain().focus().toggleOrderedList().run()}
-                className={`p-1.5 rounded transition-all duration-150 ${editor?.isActive('orderedList') ? 'text-nd-accent bg-nd-accent/10' : 'text-nd-text-secondary hover:bg-nd-hover'}`}
+                className={`shrink-0 p-1.5 rounded transition-all duration-150 ${editor?.isActive('orderedList') ? 'text-nd-accent bg-nd-accent/10' : 'text-nd-text-secondary hover:bg-nd-hover'}`}
                 title="Numbered List"
               >
                 <ListOrdered size={15} />
@@ -454,14 +454,14 @@ export default function WordEditor({
               {/* Blockquote & Code */}
               <button
                 onClick={() => editor?.chain().focus().toggleBlockquote().run()}
-                className={`p-1.5 rounded transition-all duration-150 ${editor?.isActive('blockquote') ? 'text-nd-accent bg-nd-accent/10' : 'text-nd-text-secondary hover:bg-nd-hover'}`}
+                className={`shrink-0 p-1.5 rounded transition-all duration-150 ${editor?.isActive('blockquote') ? 'text-nd-accent bg-nd-accent/10' : 'text-nd-text-secondary hover:bg-nd-hover'}`}
                 title="Blockquote"
               >
                 <Quote size={14} />
               </button>
               <button
                 onClick={() => editor?.chain().focus().toggleCode().run()}
-                className={`p-1.5 rounded transition-all duration-150 ${editor?.isActive('code') ? 'text-nd-accent bg-nd-accent/10' : 'text-nd-text-secondary hover:bg-nd-hover'}`}
+                className={`shrink-0 p-1.5 rounded transition-all duration-150 ${editor?.isActive('code') ? 'text-nd-accent bg-nd-accent/10' : 'text-nd-text-secondary hover:bg-nd-hover'}`}
                 title="Inline Code"
               >
                 <Code size={14} />
@@ -473,7 +473,7 @@ export default function WordEditor({
               <button
                 onClick={() => editor?.chain().focus().undo().run()}
                 disabled={!editor?.can().undo()}
-                className="p-1.5 rounded text-nd-text-secondary hover:bg-nd-hover disabled:opacity-30 transition-all duration-150"
+                className="shrink-0 p-1.5 rounded text-nd-text-secondary hover:bg-nd-hover disabled:opacity-30 transition-all duration-150"
                 title="Undo"
               >
                 <Undo size={14} />
@@ -481,7 +481,7 @@ export default function WordEditor({
               <button
                 onClick={() => editor?.chain().focus().redo().run()}
                 disabled={!editor?.can().redo()}
-                className="p-1.5 rounded text-nd-text-secondary hover:bg-nd-hover disabled:opacity-30 transition-all duration-150"
+                className="shrink-0 p-1.5 rounded text-nd-text-secondary hover:bg-nd-hover disabled:opacity-30 transition-all duration-150"
                 title="Redo"
               >
                 <Redo size={14} />
@@ -492,7 +492,7 @@ export default function WordEditor({
           ) : null}
 
           {/* Width Control Selector */}
-          <div className="flex items-center bg-nd-hover/50 rounded-lg p-0.5 border border-nd-border/30">
+          <div className="flex items-center bg-nd-hover/50 rounded-lg p-0.5 border border-nd-border/30 shrink-0">
             <button
               onClick={() => setWidthMode('standard')}
               className={`px-2 py-1 text-[11px] font-medium rounded-md transition-all duration-150 ${widthMode === 'standard' ? 'text-nd-accent bg-nd-surface shadow-nd-sm font-semibold' : 'text-nd-text-secondary hover:text-nd-text-primary'}`}
@@ -524,18 +524,26 @@ export default function WordEditor({
         </div>
 
         {/* Paper Header */}
-        <div className="px-10 pt-8 pb-3 flex items-center justify-between border-b border-nd-border/20">
-          <div className="flex items-center gap-2">
+        <div className="px-4 py-4 sm:px-10 sm:pt-8 sm:pb-3 flex items-center justify-between border-b border-nd-border/20">
+          <div className="flex items-center gap-2 shrink-0">
             <FileText size={14} className="text-blue-500" />
-            <span className="text-[12px] font-bold text-nd-text-tertiary uppercase tracking-wider">
+            <span className="text-[12px] font-bold text-nd-text-tertiary uppercase tracking-wider hidden sm:inline">
               {t('word.header.type')}
             </span>
+            <span className="text-[11px] font-bold text-nd-text-tertiary uppercase tracking-wider sm:hidden">
+              WORD
+            </span>
           </div>
-          <div className="text-caption text-nd-text-tertiary">
-            {t('word.header.lastEdited', {
-              name: ownerName || 'Sarah Chen',
-              time: formatRelativeTime(updatedAt, locale)
-            })}
+          <div className="text-caption text-nd-text-tertiary truncate ml-4">
+            <span className="sm:hidden">
+              {ownerName || 'Sarah Chen'} · {formatRelativeTime(updatedAt, locale)}
+            </span>
+            <span className="hidden sm:inline">
+              {t('word.header.lastEdited', {
+                name: ownerName || 'Sarah Chen',
+                time: formatRelativeTime(updatedAt, locale)
+              })}
+            </span>
           </div>
         </div>
 
@@ -571,10 +579,10 @@ export default function WordEditor({
         )}
 
         {/* The Tiptap Editor Canvas */}
-        <EditorContent editor={editor} />
+        <EditorContent editor={editor} className="flex-1 flex flex-col" />
 
         {/* Paper footer */}
-        <div className="px-10 py-4 border-t border-nd-border bg-nd-surface/50">
+        <div className="px-4 py-4 sm:px-10 sm:py-4 border-t border-nd-border bg-nd-surface/50">
           <div className="flex items-center gap-4 text-caption text-nd-text-tertiary">
             <span>{t('editor.words')}: {editor?.storage?.characterCount?.words?.() ?? '—'}</span>
             <span>{t('editor.readingTime')}: {t('word.readingTimeValue')}</span>
@@ -582,8 +590,6 @@ export default function WordEditor({
           </div>
         </div>
       </div>
-
-      <div className="h-16" />
     </div>
   )
 }

@@ -51,7 +51,6 @@ export default function TopBar({
 
   const [isEditingName, setIsEditingName] = useState(false)
   const [editNameValue, setEditNameValue] = useState('')
-  const [showLangMenu, setShowLangMenu] = useState(false)
   const { isLoaded, isSignedIn, user } = useUser()
   const { signOut, openUserProfile } = useClerk()
   const [showUserMenu, setShowUserMenu] = useState(false)
@@ -147,9 +146,9 @@ export default function TopBar({
         {breadcrumbs.map((crumb, i) => {
           const isLast = i === breadcrumbs.length - 1
           return (
-            <div key={i} className="flex items-center gap-1.5 min-w-0">
+            <div key={i} className={`items-center gap-1.5 min-w-0 ${isLast ? 'flex' : 'hidden sm:flex'}`}>
               {i > 0 && (
-                <span className="text-nd-text-tertiary text-[13px] select-none">/</span>
+                <span className="text-nd-text-tertiary text-[13px] select-none hidden sm:inline">/</span>
               )}
               {isLast ? (
                 isEditingName ? (
@@ -218,7 +217,7 @@ export default function TopBar({
           <button
             onClick={onZenMode}
             className={`
-              p-1.5 rounded-md transition-all duration-200 ease-out
+              hidden sm:inline-flex p-1.5 rounded-md transition-all duration-200 ease-out
               hover:translate-y-[-0.5px] active:scale-95 cursor-pointer
               ${zenMode 
                 ? 'text-nd-accent bg-nd-accent/10 border border-nd-accent/20' 
@@ -276,7 +275,7 @@ export default function TopBar({
         )}
 
         {/* Color Theme Accent Dots */}
-        <div className="flex items-center gap-1.5 px-2 py-1 rounded-full bg-nd-hover border border-nd-border-light shrink-0">
+        <div className="hidden md:flex items-center gap-1.5 px-2 py-1 rounded-full bg-nd-hover border border-nd-border-light shrink-0">
           {[
             { key: 'iris', color: 'bg-indigo-500', label: 'Iris (Purple)' },
             { key: 'emerald', color: 'bg-emerald-500', label: 'Sage (Green)' },
@@ -311,79 +310,6 @@ export default function TopBar({
 
         {/* ThemeToggle */}
         <ThemeToggle dark={dark} onToggle={onToggleDark} />
-
-        <div className="w-px h-5 bg-nd-border-light" />
-
-        {/* Language Selection Dropdown Menu */}
-        <div className="relative">
-          <button
-            onClick={() => setShowLangMenu(!showLangMenu)}
-            className={`
-              p-1.5 rounded-md flex items-center gap-1
-              text-nd-text-secondary hover:text-nd-text-primary
-              hover:bg-nd-hover
-              transition-all duration-200 ease-out
-              hover:translate-y-[-1px]
-              active:scale-95 cursor-pointer
-              ${showLangMenu ? 'bg-nd-hover text-nd-text-primary' : ''}
-            `}
-            title="Select Language / 选择语言"
-            aria-label="Select Language"
-          >
-            <Languages size={15} />
-            <span className="text-[12px] font-medium hidden sm:inline-block">
-              {locale === 'zh' ? '简体中文' : 'English'}
-            </span>
-          </button>
-
-          {showLangMenu && (
-            <div className="absolute right-0 top-full mt-1 z-50">
-              {/* Click-away backdrop */}
-              <div className="fixed inset-0" onClick={() => setShowLangMenu(false)} />
-              <div className="
-                relative bg-nd-surface border border-nd-border
-                rounded-lg shadow-nd-lg py-1 min-w-[130px]
-                animate-[scaleIn_120ms_ease-out]
-              ">
-                {[
-                  { code: 'zh', name: '简体中文', active: locale === 'zh' },
-                  { code: 'en', name: 'English', active: locale === 'en' },
-                  { code: 'ja', name: '日本語', disabled: true },
-                  { code: 'es', name: 'Español', disabled: true },
-                ].map((item) => (
-                  <button
-                    key={item.code}
-                    disabled={item.disabled}
-                    onClick={() => {
-                      if (!item.disabled) {
-                        onChangeLocale(item.code as any)
-                        setShowLangMenu(false)
-                      }
-                    }}
-                    className={`
-                      w-full flex items-center justify-between px-3 py-2 text-[13px] text-left transition-all duration-150
-                      ${item.disabled 
-                        ? 'text-nd-text-tertiary/40 cursor-not-allowed' 
-                        : item.active
-                          ? 'text-nd-accent bg-nd-accent/5 font-semibold'
-                          : 'text-nd-text-secondary hover:text-nd-text-primary hover:bg-nd-hover cursor-pointer'}
-                    `}
-                  >
-                    <span>{item.name}</span>
-                    {item.disabled && (
-                      <span className="text-[9px] px-1 py-0.2 rounded bg-nd-hover text-nd-text-tertiary">Soon</span>
-                    )}
-                    {item.active && !item.disabled && (
-                      <div className="h-1 w-1 rounded-full bg-nd-accent" />
-                    )}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div className="w-px h-5 bg-nd-border-light" />
 
         {/* Clerk User Button with Custom Dropdown & Image Error Fallback */}
         <div className="flex items-center shrink-0">
@@ -501,6 +427,36 @@ export default function TopBar({
                       <span>{locale === 'zh' ? '立即登录' : 'Sign In'}</span>
                     </button>
                   )}
+
+                  {/* Language Switcher */}
+                  <div className="border-t border-nd-border mt-1.5 pt-1.5">
+                    <div className="px-3 py-1 text-[10px] font-bold text-nd-text-tertiary uppercase tracking-wider">
+                      {locale === 'zh' ? '语言 / Language' : 'Language / 语言'}
+                    </div>
+                    {[
+                      { code: 'zh', name: '简体中文', active: locale === 'zh' },
+                      { code: 'en', name: 'English', active: locale === 'en' },
+                    ].map((item) => (
+                      <button
+                        key={item.code}
+                        onClick={() => {
+                          onChangeLocale(item.code as any)
+                          setShowUserMenu(false)
+                        }}
+                        className={`
+                          w-full flex items-center justify-between px-3 py-1.5 text-[13px] text-left transition-all duration-150
+                          ${item.active
+                            ? 'text-nd-accent bg-nd-accent/5 font-semibold'
+                            : 'text-nd-text-secondary hover:text-nd-text-primary hover:bg-nd-hover cursor-pointer'}
+                        `}
+                      >
+                        <span>{item.name}</span>
+                        {item.active && (
+                          <div className="h-1 w-1 rounded-full bg-nd-accent" />
+                        )}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
             )}

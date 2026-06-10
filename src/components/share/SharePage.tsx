@@ -83,7 +83,7 @@ export default function SharePage({
               <span className="text-[13px] font-medium text-nd-text-primary truncate">
                 {fileName}
               </span>
-              <span className="text-[12px] text-nd-text-tertiary shrink-0">
+              <span className="text-[12px] text-nd-text-tertiary shrink-0 hidden sm:inline">
                 {t('share.sharedVia' as never)}
               </span>
             </div>
@@ -134,7 +134,7 @@ export default function SharePage({
       </header>
 
       {/* Document content */}
-      <main className="flex-1 overflow-y-auto">
+      <main className="flex-1 overflow-y-auto flex flex-col sm:p-6">
         <DocumentRenderer fileType={fileType} content={content} widthMode={widthMode} />
       </main>
 

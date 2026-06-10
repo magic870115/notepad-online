@@ -15,10 +15,10 @@ export default function ShareExcelView({ content, widthMode = 'wide' }: ShareExc
       : 'max-w-[95%]'
 
   return (
-    <div className={`w-full mx-auto my-6 px-4 md:px-6 transition-all duration-300 ease-out ${widthClass}`}>
-      <div className="bg-nd-surface rounded-xl overflow-hidden shadow-nd-lg border border-nd-border">
+    <div className={`w-full mx-auto my-0 px-0 sm:px-4 md:px-6 transition-all duration-300 ease-out flex-1 flex flex-col ${widthClass}`}>
+      <div className="bg-nd-surface rounded-none sm:rounded-xl overflow-hidden shadow-none sm:shadow-nd-lg border-0 sm:border border-nd-border flex-1 flex flex-col justify-between">
         {/* Readonly cell grid */}
-        <div className="w-full overflow-x-auto max-h-[calc(100vh-240px)]">
+        <div className="w-full overflow-x-auto flex-1 max-h-[calc(100vh-240px)]">
           <table className="w-full border-collapse text-[13px] text-nd-text-primary select-text">
             {/* Headers */}
             <thead>
@@ -79,7 +79,7 @@ export default function ShareExcelView({ content, widthMode = 'wide' }: ShareExc
         </div>
 
         {/* Info footer */}
-        <div className="px-5 py-3 border-t border-nd-border bg-nd-surface/50 flex items-center justify-between">
+        <div className="px-4 py-3 sm:px-5 sm:py-3 border-t border-nd-border bg-nd-surface/50 flex items-center justify-between">
           <span className="text-caption text-nd-text-tertiary">
             {rows.length} rows × {headers.length} columns
           </span>

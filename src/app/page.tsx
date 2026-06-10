@@ -88,29 +88,30 @@ function AppContent() {
     return null
   }
 
-  if (viewMode === 'shared' && shareState) {
-    return (
-      <SharePage
-        fileName={shareState.fileName}
-        fileType={shareState.fileType}
-        content={shareState.content}
-        permission={shareState.permission}
-        onBack={handleBackFromShare}
-      />
-    )
-  }
-
   return (
-    <AppShell
-      locale={locale}
-      dark={dark}
-      theme={theme}
-      onChangeLocale={handleChangeLocale}
-      onToggleDark={handleToggleDark}
-      onThemeChange={setTheme}
-      onPreviewShare={handlePreviewShare}
-      onLogout={handleLogout}
-    />
+    <>
+      <div className={viewMode === 'shared' ? 'hidden' : 'h-full'}>
+        <AppShell
+          locale={locale}
+          dark={dark}
+          theme={theme}
+          onChangeLocale={handleChangeLocale}
+          onToggleDark={handleToggleDark}
+          onThemeChange={setTheme}
+          onPreviewShare={handlePreviewShare}
+          onLogout={handleLogout}
+        />
+      </div>
+      {viewMode === 'shared' && shareState && (
+        <SharePage
+          fileName={shareState.fileName}
+          fileType={shareState.fileType}
+          content={shareState.content}
+          permission={shareState.permission}
+          onBack={handleBackFromShare}
+        />
+      )}
+    </>
   )
 }
 

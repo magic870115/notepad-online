@@ -244,7 +244,7 @@ function ShareClientContent({ token, doc, initialContent }: ShareClientPageProps
       </header>
 
       {/* Main content viewport */}
-      <main className={`flex-1 flex flex-col min-h-0 relative ${doc.shareRole !== 'EDITOR' ? 'overflow-y-auto' : 'overflow-hidden'}`}>
+      <main className={`flex-1 flex flex-col min-h-0 relative ${doc.shareRole !== 'EDITOR' ? 'overflow-y-auto sm:p-6' : 'overflow-hidden'}`}>
         {doc.shareRole !== 'EDITOR' ? (
           <>
             {doc.fileType === 'word' && content.type === 'word' && (

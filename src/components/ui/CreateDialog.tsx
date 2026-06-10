@@ -145,7 +145,7 @@ export default function CreateDialog({
               <label className="text-caption font-medium text-nd-text-secondary mb-2 block">
                 {t('create.typeLabel')}
               </label>
-              <div className="flex gap-2">
+              <div className="grid grid-cols-2 sm:flex gap-2">
                 {([
                   ['markdown', t('create.markdown'), MarkdownIcon],
                   ['word', t('create.word'), WordIcon],
@@ -159,7 +159,7 @@ export default function CreateDialog({
                     className={`
                       flex-1 py-2 px-1 text-[12px] font-medium
                       rounded-lg border flex flex-col items-center gap-1.5
-                      transition-all duration-200 ease-out
+                      transition-all duration-200 ease-out shrink-0
                       ${fileType === ft
                         ? 'border-nd-accent bg-nd-accent-muted/10 text-nd-accent'
                         : 'border-nd-border text-nd-text-secondary hover:border-nd-border hover:text-nd-text-primary hover:bg-nd-hover'}

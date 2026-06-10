@@ -213,7 +213,7 @@ export default function ShareDialog({ open, onClose, onPreviewShare, documentId 
                   `}
                 >
                   {copied ? <Check size={14} /> : <Copy size={14} />}
-                  <span>{copied ? t('share.copied') : t('share.copyLink')}</span>
+                  <span className="hidden sm:inline">{copied ? t('share.copied') : t('share.copyLink')}</span>
                 </button>
               </div>
             ) : (
@@ -265,14 +265,14 @@ export default function ShareDialog({ open, onClose, onPreviewShare, documentId 
             <label className="text-caption font-medium text-nd-text-secondary mb-2 block">
               {t('share.permission')}
             </label>
-            <div className="flex gap-2">
+            <div className="grid grid-cols-3 gap-2">
               {permissionOptions.map(({ value, labelKey, icon: Icon }) => (
                 <button
                   key={value}
                   onClick={() => handlePermissionChange(value)}
                   className={`
                     flex-1 flex items-center justify-center gap-1.5
-                    py-2.5 px-3 text-[13px] font-medium
+                    py-2.5 px-1.5 sm:px-3 text-[12px] sm:text-[13px] font-medium
                     rounded-lg border
                     transition-all duration-200 ease-out
                     ${permission === value
@@ -280,8 +280,8 @@ export default function ShareDialog({ open, onClose, onPreviewShare, documentId 
                       : 'border-nd-border text-nd-text-secondary hover:border-nd-border hover:text-nd-text-primary hover:bg-nd-hover'}
                   `}
                 >
-                  <Icon size={14} />
-                  {t(labelKey as never)}
+                  <Icon size={14} className="shrink-0" />
+                  <span className="truncate">{t(labelKey as never)}</span>
                 </button>
               ))}
             </div>

@@ -135,6 +135,8 @@ export default function AppShell({ locale, dark, theme, onChangeLocale, onToggle
     setActiveCollaborators([])
   }, [activeFileId])
 
+
+
   // Dynamically calculate word count of activeDoc content
   const activeDocWordCount = useMemo(() => {
     if (!activeDoc || !activeDoc.content) return 0
@@ -204,6 +206,15 @@ export default function AppShell({ locale, dark, theme, onChangeLocale, onToggle
     return 0
   }, [activeDoc])
 
+  // Save activeFileId to localStorage
+  useEffect(() => {
+    if (activeFileId) {
+      try {
+        localStorage.setItem('nodepad-active-file', activeFileId)
+      } catch (e) { /* */ }
+    }
+  }, [activeFileId])
+
   // 获取文件树数据
   const fetchTree = useCallback(async (shouldSelectFirst = false) => {
     try {
@@ -212,8 +223,19 @@ export default function AppShell({ locale, dark, theme, onChangeLocale, onToggle
         const data = await res.json()
         setTree(data)
         
-        // 自动选择第一个文件节点
-        if (data.length > 0 && (shouldSelectFirst || !activeFileId)) {
+        // Try to retrieve last active file from localStorage to preserve state across views/refreshes
+        let savedActiveId: string | null = null
+        try {
+          savedActiveId = localStorage.getItem('nodepad-active-file')
+        } catch (e) { /* */ }
+
+        const nodeExists = savedActiveId ? findNodeById(data, savedActiveId) : null
+        const targetId = nodeExists ? savedActiveId : null
+
+        if (targetId) {
+          setActiveFileId(targetId)
+          setSelectedNodeId(targetId)
+        } else if (data.length > 0 && (shouldSelectFirst || !activeFileId)) {
           const findFirstFile = (nodes: FileNode[]): string | null => {
             for (const node of nodes) {
               if (node.type === 'file') return node.id

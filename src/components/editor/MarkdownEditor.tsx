@@ -154,7 +154,7 @@ export default function MarkdownEditor({ content, onSave, readOnly }: MarkdownEd
       )}
 
       {/* ByteMD Editor Wrapper with explicit height constraint to enable scrollbars */}
-      <div className={`markdown-editor-container flex-1 flex flex-col min-h-0 overflow-hidden ${isFullPreview ? '' : 'bg-nd-bg/40 p-6'}`}>
+      <div className={`markdown-editor-container flex-1 flex flex-col min-h-0 overflow-hidden ${isFullPreview ? '' : 'bg-nd-bg/40 p-0 sm:p-6'}`}>
         {readOnly ? (
           <div className="h-full overflow-y-auto px-6 py-4 bg-nd-surface rounded-xl border border-nd-border">
             <Viewer value={value} plugins={plugins} />
@@ -173,7 +173,7 @@ export default function MarkdownEditor({ content, onSave, readOnly }: MarkdownEd
         ) : (
           <div className={`
             mx-auto w-full flex-1 flex flex-col min-h-0
-            bg-nd-surface paper-shadow rounded-xl border border-nd-border
+            bg-nd-surface paper-shadow rounded-none sm:rounded-xl border-0 sm:border border-nd-border
             transition-all duration-300 ease-out overflow-hidden
             ${widthClass}
           `}>

@@ -33,7 +33,7 @@ export default function SyncBadge({ status = 'synced' }: SyncBadgeProps) {
       <span
         className={`h-1.5 w-1.5 rounded-full ${colorMap[status]}`}
       />
-      <span className="font-medium">{textMap[status]}</span>
+      <span className="font-medium hidden sm:inline">{textMap[status]}</span>
     </div>
   )
 }

@@ -19,9 +19,9 @@ export default function ShareMarkdownView({ content, widthMode = 'wide' }: Share
       : 'max-w-[95%]'
 
   return (
-    <div className={`w-full mx-auto my-6 px-4 md:px-8 transition-all duration-300 ease-out ${widthClass}`}>
-      <div className="bg-nd-surface paper-shadow rounded-xl overflow-hidden border border-nd-border">
-        <div className="px-10 py-10">
+    <div className={`w-full mx-auto my-0 px-0 sm:px-4 md:px-8 transition-all duration-300 ease-out flex-1 flex flex-col ${widthClass}`}>
+      <div className="bg-nd-surface paper-shadow rounded-none sm:rounded-xl overflow-hidden border-0 sm:border border-nd-border flex-1 flex flex-col">
+        <div className="flex-1 px-4 py-6 sm:px-10 sm:py-10">
           <Viewer value={content.source} plugins={plugins} />
         </div>
       </div>

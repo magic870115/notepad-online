@@ -225,7 +225,7 @@ export default function SearchPalette({
               placeholder:text-nd-text-tertiary
             "
           />
-          <div className="flex items-center gap-1">
+          <div className="hidden sm:flex items-center gap-1">
             <kbd className="text-[10px] px-1.5 py-0.5 rounded bg-nd-hover text-nd-text-tertiary border border-nd-border/50 font-medium">
               &gt; for commands
             </kbd>

@@ -336,8 +336,7 @@ export default function MobileDrawer({
         className={`
           absolute inset-0 bg-black/8
           transition-opacity duration-300 ease-out
-          pointer-events-auto
-          ${open ? 'opacity-100' : 'opacity-0'}
+          ${open ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'}
         `}
         onClick={onClose}
         aria-hidden="true"
@@ -351,8 +350,7 @@ export default function MobileDrawer({
           bg-nd-surface border-r border-nd-border
           flex flex-col
           transition-transform duration-350 ease-out
-          pointer-events-auto
-          ${open ? 'translate-x-0' : '-translate-x-full'}
+          ${open ? 'pointer-events-auto translate-x-0' : 'pointer-events-none -translate-x-full'}
         `}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}

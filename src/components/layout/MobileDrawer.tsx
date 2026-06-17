@@ -145,9 +145,7 @@ function DrawerTreeNode({
         style={{ paddingLeft: `${depth * 20 + 16}px`, paddingRight: '16px' }}
         onClick={() => {
           onSelectFile(node)
-          if (isFolder) {
-            onToggleFolder(node.id)
-          } else {
+          if (!isFolder) {
             onClose()
           }
         }}
@@ -159,14 +157,30 @@ function DrawerTreeNode({
         aria-selected={isActive || undefined}
       >
         {isFolder && (
-          <ChevronRight
-            size={16}
-            className={`
-              shrink-0 transition-transform duration-200 ease-out
-              ${node.expanded ? 'rotate-90' : 'rotate-0'}
-              text-nd-text-tertiary
-            `}
-          />
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault()
+              e.stopPropagation()
+              onToggleFolder(node.id)
+            }}
+            className="
+              flex h-6 w-6 shrink-0 items-center justify-center rounded
+              text-nd-text-tertiary transition-colors duration-150
+              hover:bg-nd-hover hover:text-nd-text-primary
+              focus:outline-none focus-visible:ring-2 focus-visible:ring-nd-accent/50
+            "
+            aria-label={node.expanded ? `Collapse ${node.name}` : `Expand ${node.name}`}
+            aria-expanded={node.expanded}
+          >
+            <ChevronRight
+              size={16}
+              className={`
+                transition-transform duration-200 ease-out
+                ${node.expanded ? 'rotate-90' : 'rotate-0'}
+              `}
+            />
+          </button>
         )}
 
         {isFolder ? (

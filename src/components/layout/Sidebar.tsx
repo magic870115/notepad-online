@@ -2,7 +2,7 @@ import { useState, useRef, useCallback } from 'react'
 import {
   ChevronRight, Plus, FolderPlus, Trash2
 } from 'lucide-react'
-import type { FileNode } from '../../types'
+import type { FileNode, TreeDropPosition } from '../../types'
 import { useT } from '../../i18n/LocaleContext'
 import ContextMenu, { type ContextMenuItem } from '../ui/ContextMenu'
 import {
@@ -27,7 +27,7 @@ interface SidebarProps {
   onMove: (nodeId: string) => void
   onInfo: (nodeId: string) => void
   onCreateClick: (parentId: string | null, type: 'folder' | 'file') => void
-  onDragMove: (nodeId: string, targetFolderId: string | null) => void
+  onDragMove: (nodeId: string, targetId: string | null, position?: TreeDropPosition) => void
 }
 
 function FileIcon({ fileType }: { fileType?: string }) {
@@ -76,14 +76,14 @@ function TreeNode({
   onMove: (nodeId: string) => void
   onInfo: (nodeId: string) => void
   onCreateClick: (parentId: string | null, type: 'folder' | 'file') => void
-  onDragMove: (nodeId: string, targetFolderId: string | null) => void
+  onDragMove: (nodeId: string, targetId: string | null, position?: TreeDropPosition) => void
 }) {
   const { t } = useT()
   const [isHovered, setIsHovered] = useState(false)
   const [isRenaming, setIsRenaming] = useState(false)
   const [renameValue, setRenameValue] = useState(node.name)
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null)
-  const [dragOver, setDragOver] = useState(false)
+  const [dragOverPosition, setDragOverPosition] = useState<TreeDropPosition | null>(null)
   const renameInputRef = useRef<HTMLInputElement>(null)
   const isActive = node.id === activeFileId
   const isSelected = node.id === selectedNodeId
@@ -98,11 +98,10 @@ function TreeNode({
   const handleDoubleClick = useCallback((e: React.MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
-    if (isFolder) onToggleFolder(node.id)
     setIsRenaming(true)
     setRenameValue(node.name)
     setTimeout(() => { renameInputRef.current?.focus(); renameInputRef.current?.select() }, 50)
-  }, [node.id, node.name, isFolder, onToggleFolder])
+  }, [node.name])
 
   const handleRenameSubmit = () => {
     if (renameValue.trim() && renameValue.trim() !== node.name) {
@@ -121,22 +120,35 @@ function TreeNode({
     e.preventDefault()
     e.stopPropagation()
     e.dataTransfer.dropEffect = 'move'
-    if (isFolder) setDragOver(true)
+
+    const rect = e.currentTarget.getBoundingClientRect()
+    const offsetY = e.clientY - rect.top
+    if (isFolder) {
+      if (offsetY < rect.height * 0.25) {
+        setDragOverPosition('before')
+      } else if (offsetY > rect.height * 0.75) {
+        setDragOverPosition('after')
+      } else {
+        setDragOverPosition('inside')
+      }
+    } else {
+      setDragOverPosition(offsetY < rect.height / 2 ? 'before' : 'after')
+    }
   }
 
   const handleDragLeave = (e: React.DragEvent) => {
     e.stopPropagation()
-    setDragOver(false)
+    setDragOverPosition(null)
   }
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault()
     e.stopPropagation()
-    setDragOver(false)
+    const position = dragOverPosition ?? (isFolder ? 'inside' : 'after')
+    setDragOverPosition(null)
     const draggedId = e.dataTransfer.getData('text/plain')
-    console.log('[Sidebar Drop] Node ID dropped on:', node.id, 'Node Type:', node.type, 'Dragged Node ID:', draggedId)
     if (draggedId && draggedId !== node.id) {
-      onDragMove(draggedId, node.id)
+      onDragMove(draggedId, node.id, position)
     }
   }
 
@@ -174,12 +186,12 @@ function TreeNode({
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
         className={`
-          group flex items-center gap-2 py-1.5 cursor-pointer select-none
+          group relative flex items-center gap-2 py-1.5 cursor-pointer select-none
           rounded-md my-0.5 px-2
           transition-all duration-200 ease-out
           hover:translate-y-[-0.5px]
           active:scale-[0.98]
-          ${dragOver
+          ${dragOverPosition === 'inside'
             ? 'bg-nd-accent-muted/20 ring-1 ring-nd-accent scale-[1.01]'
             : isSelected
               ? 'bg-nd-accent/10 text-nd-accent font-semibold shadow-sm shadow-nd-accent/5'
@@ -189,7 +201,6 @@ function TreeNode({
         style={{ paddingLeft: `${depth * 16 + 8}px`, paddingRight: '8px' }}
         onClick={() => {
           onSelectFile(node)
-          if (isFolder) onToggleFolder(node.id)
         }}
         onContextMenu={handleContextMenu}
         onDoubleClick={handleDoubleClick}
@@ -199,15 +210,39 @@ function TreeNode({
         aria-expanded={isFolder ? node.expanded : undefined}
         aria-selected={isActive || undefined}
       >
+        {dragOverPosition === 'before' && (
+          <div className="absolute left-2 right-2 top-0 h-0.5 rounded-full bg-nd-accent" />
+        )}
+        {dragOverPosition === 'after' && (
+          <div className="absolute left-2 right-2 bottom-0 h-0.5 rounded-full bg-nd-accent" />
+        )}
+
         {isFolder && (
-          <ChevronRight
-            size={14}
-            className={`
-              shrink-0 transition-transform duration-200 ease-out
-              ${node.expanded ? 'rotate-90' : 'rotate-0'}
-              ${isHovered ? 'text-nd-text-primary' : 'text-nd-text-tertiary'}
-            `}
-          />
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault()
+              e.stopPropagation()
+              onToggleFolder(node.id)
+            }}
+            className="
+              flex h-5 w-5 shrink-0 items-center justify-center rounded
+              text-nd-text-tertiary transition-colors duration-150
+              hover:bg-nd-hover hover:text-nd-text-primary
+              focus:outline-none focus-visible:ring-2 focus-visible:ring-nd-accent/50
+            "
+            aria-label={node.expanded ? `Collapse ${node.name}` : `Expand ${node.name}`}
+            aria-expanded={node.expanded}
+          >
+            <ChevronRight
+              size={14}
+              className={`
+                transition-transform duration-200 ease-out
+                ${node.expanded ? 'rotate-90' : 'rotate-0'}
+                ${isHovered ? 'text-nd-text-primary' : 'text-nd-text-tertiary'}
+              `}
+            />
+          </button>
         )}
 
         {isFolder ? (
@@ -255,7 +290,7 @@ function TreeNode({
         )}
 
         {/* Drag over indicator */}
-        {dragOver && (
+        {dragOverPosition === 'inside' && (
           <div className="text-[10px] text-nd-accent font-medium ml-1 shrink-0">Drop</div>
         )}
       </div>
@@ -408,7 +443,7 @@ export default function Sidebar({
           onDrop={(e) => {
             e.preventDefault()
             const draggedId = e.dataTransfer.getData('text/plain')
-            if (draggedId) onDragMove(draggedId, null)
+            if (draggedId) onDragMove(draggedId, null, 'inside')
           }}
         >
           {tree.map((node) => (

@@ -2,6 +2,8 @@ import { NextResponse } from "next/server"
 import { auth } from "@clerk/nextjs/server"
 import { db } from "@/lib/db"
 import { checkAndSyncUser } from "@/lib/sync-user"
+import type { Document, User } from "@prisma/client"
+import type { FileNode } from "@/types"
 
 // 默认 Mock 数据源，用于新注册用户的文件树自动初始化 (Seeding)
 const DEFAULT_ROADMAP = `# Q3 2026 Product Roadmap
@@ -68,17 +70,22 @@ This is a beautiful plain text document that supports:
 - Monospace typography perfect for technical notes
 `
 
+type DocumentWithOwner = Document & {
+  owner?: Pick<User, "name" | "email"> | null
+}
+
 // 辅助函数：构建嵌套树状结构
-function buildTree(nodes: any[], parentId: string | null = null): any[] {
+function buildTree(nodes: DocumentWithOwner[], parentId: string | null = null): FileNode[] {
   return nodes
     .filter(n => n.parentId === parentId)
     .map(n => ({
       id: n.id,
       name: n.name,
-      type: n.type.toLowerCase(),
-      fileType: n.fileType ? n.fileType.toLowerCase() : undefined,
+      type: n.type === 'FOLDER' ? 'folder' : 'file',
+      fileType: n.fileType ? n.fileType.toLowerCase() as FileNode['fileType'] : undefined,
       children: n.type === 'FOLDER' ? buildTree(nodes, n.id) : undefined,
       expanded: n.type === 'FOLDER' ? true : undefined,
+      sortOrder: n.sortOrder ?? 0,
       createdAt: n.createdAt ? n.createdAt.toISOString() : undefined,
       updatedAt: n.updatedAt ? n.updatedAt.toISOString() : undefined,
       ownerName: n.owner?.name || n.owner?.email || "Owner"
@@ -106,7 +113,10 @@ export async function GET() {
           }
         }
       },
-      orderBy: { createdAt: 'asc' }
+      orderBy: [
+        { sortOrder: 'asc' },
+        { createdAt: 'asc' }
+      ]
     })
 
     // 如果是新用户，自动初始化一套精美默认文件树
@@ -117,6 +127,7 @@ export async function GET() {
           name: "Product",
           type: "FOLDER",
           ownerId: userId,
+          sortOrder: 0,
         }
       })
 
@@ -126,6 +137,7 @@ export async function GET() {
           name: "Design",
           type: "FOLDER",
           ownerId: userId,
+          sortOrder: 1,
         }
       })
 
@@ -138,7 +150,8 @@ export async function GET() {
             fileType: "markdown",
             parentId: productFolder.id,
             ownerId: userId,
-            contentJson: DEFAULT_ROADMAP
+            contentJson: DEFAULT_ROADMAP,
+            sortOrder: 0
           },
           {
             name: "PRD — Q3 Launch",
@@ -146,7 +159,8 @@ export async function GET() {
             fileType: "word",
             parentId: productFolder.id,
             ownerId: userId,
-            contentJson: DEFAULT_PRD
+            contentJson: DEFAULT_PRD,
+            sortOrder: 1
           },
           {
             name: "Metrics",
@@ -154,7 +168,8 @@ export async function GET() {
             fileType: "excel",
             parentId: productFolder.id,
             ownerId: userId,
-            contentJson: DEFAULT_METRICS
+            contentJson: DEFAULT_METRICS,
+            sortOrder: 2
           },
           {
             name: "Scratchpad Draft",
@@ -162,7 +177,8 @@ export async function GET() {
             fileType: "text",
             parentId: productFolder.id,
             ownerId: userId,
-            contentJson: DEFAULT_TEXT
+            contentJson: DEFAULT_TEXT,
+            sortOrder: 3
           }
         ]
       })
@@ -176,7 +192,8 @@ export async function GET() {
             fileType: "word",
             parentId: designFolder.id,
             ownerId: userId,
-            contentJson: JSON.stringify({ title: "Design System Spec", paragraphs: ["Our design system relies on 8pt spacing and OKLCH color palettes."] })
+            contentJson: JSON.stringify({ title: "Design System Spec", paragraphs: ["Our design system relies on 8pt spacing and OKLCH color palettes."] }),
+            sortOrder: 0
           },
           {
             name: "User Research Docs",
@@ -184,7 +201,8 @@ export async function GET() {
             fileType: "markdown",
             parentId: designFolder.id,
             ownerId: userId,
-            contentJson: "# User Research\n\n- User interview notes go here..."
+            contentJson: "# User Research\n\n- User interview notes go here...",
+            sortOrder: 1
           }
         ]
       })
@@ -200,7 +218,10 @@ export async function GET() {
             }
           }
         },
-        orderBy: { createdAt: 'asc' }
+        orderBy: [
+          { sortOrder: 'asc' },
+          { createdAt: 'asc' }
+        ]
       })
     }
 
@@ -226,6 +247,19 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Name and type are required" }, { status: 400 })
     }
 
+    const normalizedParentId = parentId || null
+    const lastSibling = await db.document.findFirst({
+      where: {
+        ownerId: userId,
+        parentId: normalizedParentId,
+      },
+      orderBy: [
+        { sortOrder: 'desc' },
+        { createdAt: 'desc' }
+      ],
+      select: { sortOrder: true }
+    })
+
     let defaultContent = ""
     if (type === "file" && fileType) {
       if (fileType === "word") {
@@ -247,8 +281,9 @@ export async function POST(req: Request) {
         name,
         type: type === "folder" ? "FOLDER" : "FILE",
         fileType: type === "file" ? fileType : null,
-        parentId: parentId || null,
+        parentId: normalizedParentId,
         ownerId: userId,
+        sortOrder: (lastSibling?.sortOrder ?? -1) + 1,
         contentJson: type === "file" ? defaultContent : null,
       }
     })
@@ -258,6 +293,7 @@ export async function POST(req: Request) {
       name: newDoc.name,
       type: newDoc.type.toLowerCase(),
       fileType: newDoc.fileType ? newDoc.fileType.toLowerCase() : undefined,
+      sortOrder: newDoc.sortOrder,
       expanded: newDoc.type === 'FOLDER' ? true : undefined
     })
   } catch (error) {

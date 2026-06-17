@@ -1,5 +1,5 @@
 import { useState, useCallback, useMemo, useEffect, useRef } from 'react'
-import type { FileNode, ActiveDocument, DocumentContent, FileType } from '../../types'
+import type { FileNode, ActiveDocument, DocumentContent, FileType, TreeDropPosition } from '../../types'
 import { collaborators } from '../../data/mock'
 import { useT } from '../../i18n/LocaleContext'
 import type { Locale } from '../../i18n/LocaleContext'
@@ -33,6 +33,66 @@ import SearchPalette from '../ui/SearchPalette'
 import NoteInfoPanel from '../ui/NoteInfoPanel'
 import MoveToDialog from '../ui/MoveToDialog'
 import ToastContainer, { showToast } from '../ui/Toast'
+
+const COLLAPSED_FOLDERS_KEY = 'nodepad-collapsed-folders'
+
+function readLocalJson<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key)
+    return raw ? JSON.parse(raw) as T : fallback
+  } catch {
+    return fallback
+  }
+}
+
+function writeLocalJson<T>(key: string, value: T) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value))
+  } catch {
+    // localStorage may be unavailable in private or restricted contexts.
+  }
+}
+
+function applyTreePreferences(
+  nodes: FileNode[],
+  collapsedFolders: Set<string>
+): FileNode[] {
+  return nodes.map((node) => {
+    if (node.type !== 'folder') return node
+
+    return {
+      ...node,
+      expanded: !collapsedFolders.has(node.id),
+      children: node.children ? applyTreePreferences(node.children, collapsedFolders) : undefined,
+    }
+  })
+}
+
+function getChildrenForParent(nodes: FileNode[], parentId: string | null): FileNode[] | null {
+  if (parentId === null) return nodes
+
+  const parent = findNodeById(nodes, parentId)
+  return parent?.children ?? null
+}
+
+function moveIdInOrder(ids: string[], nodeId: string, targetId: string | null, position: TreeDropPosition): string[] {
+  const withoutDragged = ids.filter((id) => id !== nodeId)
+  if (!targetId || position === 'inside') return [...withoutDragged, nodeId]
+
+  const targetIndex = withoutDragged.indexOf(targetId)
+  if (targetIndex === -1) return [...withoutDragged, nodeId]
+
+  const insertIndex = position === 'before' ? targetIndex : targetIndex + 1
+  return [
+    ...withoutDragged.slice(0, insertIndex),
+    nodeId,
+    ...withoutDragged.slice(insertIndex),
+  ]
+}
+
+function buildSortOrderUpdates(orderedIds: string[]): { id: string; sortOrder: number }[] {
+  return orderedIds.map((id, index) => ({ id, sortOrder: index }))
+}
 
 function findNodeById(nodes: FileNode[], id: string): FileNode | null {
   for (const node of nodes) {
@@ -221,7 +281,9 @@ export default function AppShell({ locale, dark, theme, onChangeLocale, onToggle
       const res = await fetch('/api/files')
       if (res.ok) {
         const data = await res.json()
-        setTree(data)
+        const collapsedFolders = new Set(readLocalJson<string[]>(COLLAPSED_FOLDERS_KEY, []))
+        const preferredTree = applyTreePreferences(data, collapsedFolders)
+        setTree(preferredTree)
         
         // Try to retrieve last active file from localStorage to preserve state across views/refreshes
         let savedActiveId: string | null = null
@@ -229,13 +291,13 @@ export default function AppShell({ locale, dark, theme, onChangeLocale, onToggle
           savedActiveId = localStorage.getItem('nodepad-active-file')
         } catch (e) { /* */ }
 
-        const nodeExists = savedActiveId ? findNodeById(data, savedActiveId) : null
+        const nodeExists = savedActiveId ? findNodeById(preferredTree, savedActiveId) : null
         const targetId = nodeExists ? savedActiveId : null
 
         if (targetId) {
           setActiveFileId(targetId)
           setSelectedNodeId(targetId)
-        } else if (data.length > 0 && (shouldSelectFirst || !activeFileId)) {
+        } else if (preferredTree.length > 0 && (shouldSelectFirst || !activeFileId)) {
           const findFirstFile = (nodes: FileNode[]): string | null => {
             for (const node of nodes) {
               if (node.type === 'file') return node.id
@@ -246,7 +308,7 @@ export default function AppShell({ locale, dark, theme, onChangeLocale, onToggle
             }
             return null
           }
-          const firstId = findFirstFile(data)
+          const firstId = findFirstFile(preferredTree)
           if (firstId) {
             setActiveFileId(firstId)
             setSelectedNodeId(firstId)
@@ -366,14 +428,28 @@ export default function AppShell({ locale, dark, theme, onChangeLocale, onToggle
   const handleToggleFolder = useCallback((nodeId: string) => {
     setTree((prev) => {
       const clone = structuredClone(prev)
+      let nextExpanded: boolean | null = null
       function toggle(nodes: FileNode[]): boolean {
         for (const node of nodes) {
-          if (node.id === nodeId) { node.expanded = !node.expanded; return true }
+          if (node.id === nodeId) {
+            node.expanded = !node.expanded
+            nextExpanded = !!node.expanded
+            return true
+          }
           if (node.children && toggle(node.children)) return true
         }
         return false
       }
       toggle(clone)
+      if (nextExpanded !== null) {
+        const collapsed = new Set(readLocalJson<string[]>(COLLAPSED_FOLDERS_KEY, []))
+        if (nextExpanded) {
+          collapsed.delete(nodeId)
+        } else {
+          collapsed.add(nodeId)
+        }
+        writeLocalJson(COLLAPSED_FOLDERS_KEY, Array.from(collapsed))
+      }
       return clone
     })
   }, [])
@@ -383,10 +459,8 @@ export default function AppShell({ locale, dark, theme, onChangeLocale, onToggle
     setSelectedNodeId(node.id)
     if (node.type === 'file') {
       setActiveFileId(node.id)
-    } else {
-      handleToggleFolder(node.id)
     }
-  }, [handleToggleFolder])
+  }, [])
 
   // CREATE
   const handleCreate = useCallback(async (name: string, fileType?: FileType) => {
@@ -518,14 +592,28 @@ export default function AppShell({ locale, dark, theme, onChangeLocale, onToggle
         // Expand the clicked folder in UI
         setTree((prev) => {
           const clone = structuredClone(prev)
+          const expandedIds: string[] = []
           function expand(nodes: FileNode[]): boolean {
             for (const node of nodes) {
-              if (node.id === targetId) { node.expanded = true; return true }
-              if (node.children && expand(node.children)) { node.expanded = true; return true }
+              if (node.id === targetId) {
+                node.expanded = true
+                expandedIds.push(node.id)
+                return true
+              }
+              if (node.children && expand(node.children)) {
+                node.expanded = true
+                expandedIds.push(node.id)
+                return true
+              }
             }
             return false
           }
           expand(clone)
+          if (expandedIds.length > 0) {
+            const collapsed = new Set(readLocalJson<string[]>(COLLAPSED_FOLDERS_KEY, []))
+            for (const id of expandedIds) collapsed.delete(id)
+            writeLocalJson(COLLAPSED_FOLDERS_KEY, Array.from(collapsed))
+          }
           return clone
         })
         
@@ -558,21 +646,26 @@ export default function AppShell({ locale, dark, theme, onChangeLocale, onToggle
   const infoNode = infoNodeId ? findNodeById(tree, infoNodeId) : null
 
   // Drag move handler
-  const handleDragMove = useCallback(async (nodeId: string, targetId: string | null) => {
+  const handleDragMove = useCallback(async (nodeId: string, targetId: string | null, position: TreeDropPosition = 'inside') => {
     let targetFolderId = targetId
     if (targetId) {
       const targetNode = findNodeById(tree, targetId)
-      if (targetNode && targetNode.type === 'file') {
-        // Drop on a file -> resolves to its parent folder
+      if (position === 'inside') {
+        targetFolderId = targetNode?.type === 'folder' ? targetId : findParentId(tree, targetId)
+      } else {
         targetFolderId = findParentId(tree, targetId)
       }
     }
+
+    const targetSiblings = getChildrenForParent(tree, targetFolderId)?.map((node) => node.id) ?? []
+    const orderedTargetIds = moveIdInOrder(targetSiblings, nodeId, position === 'inside' ? null : targetId, position)
+    const sortOrderUpdates = buildSortOrderUpdates(orderedTargetIds)
     
     try {
       const res = await fetch(`/api/files/${nodeId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ parentId: targetFolderId })
+        body: JSON.stringify({ parentId: targetFolderId, sortOrderUpdates })
       })
       if (res.ok) {
         await fetchTree()

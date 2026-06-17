@@ -1,6 +1,13 @@
 import { NextResponse } from "next/server"
 import { auth } from "@clerk/nextjs/server"
 import { db } from "@/lib/db"
+import type { Prisma } from "@prisma/client"
+import type { DocumentContent } from "@/types"
+
+type SortOrderUpdate = {
+  id: string
+  sortOrder: number
+}
 
 export async function GET(
   req: Request,
@@ -35,14 +42,15 @@ export async function GET(
         node: {
           id: document.id,
           name: document.name,
-          type: "folder"
+          type: "folder",
+          sortOrder: document.sortOrder
         },
         content: null
       })
     }
 
     // 解析 contentJson 为前端可识别的格式
-    let content: any = null
+    let content: DocumentContent | { type: string | undefined; content: string } | null = null
     const rawContent = document.contentJson || ""
 
     try {
@@ -82,6 +90,7 @@ export async function GET(
         name: document.name,
         type: "file",
         fileType: document.fileType?.toLowerCase(),
+        sortOrder: document.sortOrder,
         createdAt: document.createdAt.toISOString(),
         updatedAt: document.updatedAt.toISOString(),
         ownerName: document.owner?.name || document.owner?.email || "Owner"
@@ -106,7 +115,7 @@ export async function PATCH(
 
     const { id } = await params
     const body = await req.json()
-    const { name, parentId, action, contentJson } = body
+    const { name, parentId, action, contentJson, sortOrderUpdates } = body
 
     // 检查文档所属权
     const existing = await db.document.findUnique({
@@ -119,6 +128,18 @@ export async function PATCH(
 
     // 复制 (Duplicate) 操作
     if (action === "duplicate") {
+      const lastSibling = await db.document.findFirst({
+        where: {
+          ownerId: userId,
+          parentId: existing.parentId,
+        },
+        orderBy: [
+          { sortOrder: 'desc' },
+          { createdAt: 'desc' }
+        ],
+        select: { sortOrder: true }
+      })
+
       const copyDoc = await db.document.create({
         data: {
           name: `${existing.name} (Copy)`,
@@ -128,6 +149,7 @@ export async function PATCH(
           ownerId: userId,
           contentJson: existing.contentJson,
           yDocUpdate: existing.yDocUpdate,
+          sortOrder: (lastSibling?.sortOrder ?? -1) + 1,
         }
       })
       return NextResponse.json({
@@ -135,21 +157,57 @@ export async function PATCH(
         name: copyDoc.name,
         type: copyDoc.type.toLowerCase(),
         fileType: copyDoc.fileType ? copyDoc.fileType.toLowerCase() : undefined,
+        sortOrder: copyDoc.sortOrder,
         expanded: copyDoc.type === "FOLDER" ? true : undefined
       })
     }
 
     // 重命名 or 移动位置 or 更新内容
-    const updateData: any = {}
+    const updateData: Prisma.DocumentUncheckedUpdateInput = {}
     if (name !== undefined) updateData.name = name
     if (parentId !== undefined) updateData.parentId = parentId || null
     if (contentJson !== undefined) {
       updateData.contentJson = typeof contentJson === 'string' ? contentJson : JSON.stringify(contentJson)
     }
 
-    const updated = await db.document.update({
-      where: { id },
-      data: updateData
+    const normalizedSortUpdates = Array.isArray(sortOrderUpdates)
+      ? sortOrderUpdates
+          .filter((item): item is SortOrderUpdate => item && typeof item.id === 'string' && Number.isFinite(item.sortOrder))
+          .map((item) => ({ id: item.id, sortOrder: Number(item.sortOrder) }))
+      : []
+
+    if (normalizedSortUpdates.length > 0) {
+      const updateIds = Array.from(new Set(normalizedSortUpdates.map((item) => item.id)))
+      const ownedCount = await db.document.count({
+        where: {
+          ownerId: userId,
+          id: { in: updateIds }
+        }
+      })
+
+      if (ownedCount !== updateIds.length) {
+        return NextResponse.json({ error: "Invalid sort order updates" }, { status: 400 })
+      }
+    }
+
+    await db.$transaction(async (tx) => {
+      if (Object.keys(updateData).length > 0) {
+        await tx.document.update({
+          where: { id },
+          data: updateData
+        })
+      }
+
+      for (const item of normalizedSortUpdates) {
+        await tx.document.update({
+          where: { id: item.id },
+          data: { sortOrder: item.sortOrder }
+        })
+      }
+    })
+
+    const updated = await db.document.findUniqueOrThrow({
+      where: { id }
     })
 
     return NextResponse.json({
@@ -157,6 +215,7 @@ export async function PATCH(
       name: updated.name,
       type: updated.type.toLowerCase(),
       fileType: updated.fileType ? updated.fileType.toLowerCase() : undefined,
+      sortOrder: updated.sortOrder,
       expanded: updated.type === "FOLDER" ? true : undefined
     })
   } catch (error) {

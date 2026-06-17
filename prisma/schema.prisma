@@ -25,6 +25,7 @@ model Document {
   parentId    String?
   parent      Document? @relation("SubDocuments", fields: [parentId], references: [id], onDelete: Cascade)
   children    Document[] @relation("SubDocuments")
+  sortOrder   Int       @default(0)
 
   ownerId     String
   owner       User      @relation("Owner", fields: [ownerId], references: [id], onDelete: Cascade)
@@ -43,6 +44,7 @@ model Document {
 
   @@index([ownerId])
   @@index([parentId])
+  @@index([ownerId, parentId, sortOrder])
 }
 
 enum DocType {

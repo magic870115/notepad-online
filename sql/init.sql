@@ -19,6 +19,7 @@ CREATE TABLE `Document` (
     `fileType` ENUM('word', 'excel', 'markdown', 'text') NULL,
     `parentId` VARCHAR(191) NULL,
     `ownerId` VARCHAR(191) NOT NULL,
+    `sortOrder` INTEGER NOT NULL DEFAULT 0,
     `contentJson` LONGTEXT NULL,
     `yDocUpdate` MEDIUMBLOB NULL,
     `isShared` BOOLEAN NOT NULL DEFAULT false,
@@ -30,6 +31,7 @@ CREATE TABLE `Document` (
     UNIQUE INDEX `Document_shareToken_key`(`shareToken`),
     INDEX `Document_ownerId_idx`(`ownerId`),
     INDEX `Document_parentId_idx`(`parentId`),
+    INDEX `Document_ownerId_parentId_sortOrder_idx`(`ownerId`, `parentId`, `sortOrder`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 

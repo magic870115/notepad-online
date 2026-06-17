@@ -12,7 +12,10 @@ export interface FileNode {
   createdAt?: string
   updatedAt?: string
   ownerName?: string
+  sortOrder?: number
 }
+
+export type TreeDropPosition = 'inside' | 'before' | 'after'
 
 export interface Collaborator {
   id: string

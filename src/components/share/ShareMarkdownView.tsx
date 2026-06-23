@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { Viewer } from '@bytemd/react'
 import gfm from '@bytemd/plugin-gfm'
 import gemoji from '@bytemd/plugin-gemoji'
@@ -9,9 +10,11 @@ interface ShareMarkdownViewProps {
   widthMode?: 'standard' | 'wide' | 'full'
 }
 
-const plugins = [gfm(), gemoji(), customMermaidPlugin()]
-
 export default function ShareMarkdownView({ content, widthMode = 'wide' }: ShareMarkdownViewProps) {
+  const plugins = useMemo(() => {
+    return [gfm(), gemoji(), customMermaidPlugin()]
+  }, [widthMode])
+
   const widthClass = widthMode === 'standard' 
     ? 'max-w-[800px]' 
     : widthMode === 'wide' 

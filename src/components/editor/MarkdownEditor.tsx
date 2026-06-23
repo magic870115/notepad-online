@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import { Editor, Viewer } from '@bytemd/react'
 import { Eye, Pencil, Sparkles } from 'lucide-react'
 import gfm from '@bytemd/plugin-gfm'
@@ -12,8 +12,6 @@ interface MarkdownEditorProps {
   onSave?: (content: string) => void
   readOnly?: boolean
 }
-
-const plugins = [gfm(), gemoji(), customMermaidPlugin()]
 
 export default function MarkdownEditor({ content, onSave, readOnly }: MarkdownEditorProps) {
   const { t } = useT()
@@ -59,6 +57,10 @@ export default function MarkdownEditor({ content, onSave, readOnly }: MarkdownEd
   const [isDesktopSplit, setIsDesktopSplit] = useState(true)
   const [isFullPreview, setIsFullPreview] = useState(false)
   const [widthMode, setWidthMode] = useState<'standard' | 'wide' | 'full'>('full')
+
+  const plugins = useMemo(() => {
+    return [gfm(), gemoji(), customMermaidPlugin()]
+  }, [widthMode, isFullPreview, activeTab])
 
   const widthClass = widthMode === 'standard' 
     ? 'max-w-[800px]' 

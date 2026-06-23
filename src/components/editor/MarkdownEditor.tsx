@@ -3,7 +3,7 @@ import { Editor, Viewer } from '@bytemd/react'
 import { Eye, Pencil, Sparkles } from 'lucide-react'
 import gfm from '@bytemd/plugin-gfm'
 import gemoji from '@bytemd/plugin-gemoji'
-import mermaid from '@bytemd/plugin-mermaid'
+import { customMermaidPlugin } from '../../lib/bytemd-mermaid'
 import { useT } from '../../i18n/LocaleContext'
 import type { MarkdownContent } from '../../types'
 
@@ -13,7 +13,7 @@ interface MarkdownEditorProps {
   readOnly?: boolean
 }
 
-const plugins = [gfm(), gemoji(), mermaid()]
+const plugins = [gfm(), gemoji(), customMermaidPlugin()]
 
 export default function MarkdownEditor({ content, onSave, readOnly }: MarkdownEditorProps) {
   const { t } = useT()

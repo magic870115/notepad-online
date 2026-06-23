@@ -297,6 +297,8 @@ body {
   border: 1px solid var(--color-border-light) !important;
   color: var(--color-text-secondary) !important;
   background-color: var(--color-surface) !important;
+  word-break: break-all !important;
+  overflow-wrap: anywhere !important;
 }
 
 .markdown-body table tr:nth-child(2n) td {
@@ -321,6 +323,12 @@ body {
   border-radius: 4px !important;
   background-color: var(--color-hover) !important;
   color: var(--color-accent) !important;
+}
+
+.markdown-body table td code {
+  white-space: pre-wrap !important;
+  word-break: break-all !important;
+  overflow-wrap: anywhere !important;
 }
 
 .markdown-body pre code {

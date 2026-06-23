@@ -60,10 +60,10 @@ export function customMermaidPlugin(): BytemdPlugin {
             const { svg } = await mermaid.render(id, source)
             container.innerHTML = svg
             
-            // Adjust SVG size
+            // Adjust SVG size to prevent stretching
             const svgEl = container.querySelector('svg')
             if (svgEl) {
-              svgEl.style.maxWidth = '100%'
+              svgEl.style.width = 'auto'
               svgEl.style.height = 'auto'
             }
           } catch (err: any) {
@@ -133,7 +133,7 @@ export function customMermaidPlugin(): BytemdPlugin {
                 htmlContainer.innerHTML = svg
                 const svgEl = htmlContainer.querySelector('svg')
                 if (svgEl) {
-                  svgEl.style.maxWidth = '100%'
+                  svgEl.style.width = 'auto'
                   svgEl.style.height = 'auto'
                 }
               } catch (err) {

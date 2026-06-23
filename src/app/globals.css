@@ -276,6 +276,7 @@ body {
 .markdown-body table {
   display: table !important;
   width: 100% !important;
+  table-layout: fixed !important;
   margin-top: 1.5rem !important;
   margin-bottom: 1.5rem !important;
   border-collapse: collapse !important;

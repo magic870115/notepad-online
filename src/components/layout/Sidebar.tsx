@@ -217,7 +217,7 @@ function TreeNode({
           <div className="absolute left-2 right-2 bottom-0 h-0.5 rounded-full bg-nd-accent" />
         )}
 
-        {isFolder && (
+        {isFolder ? (
           <button
             type="button"
             onClick={(e) => {
@@ -243,6 +243,8 @@ function TreeNode({
               `}
             />
           </button>
+        ) : (
+          <div className="h-5 w-5 shrink-0" />
         )}
 
         {isFolder ? (

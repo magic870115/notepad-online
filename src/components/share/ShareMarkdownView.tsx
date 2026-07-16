@@ -4,6 +4,7 @@ import gfm from '@bytemd/plugin-gfm'
 import gemoji from '@bytemd/plugin-gemoji'
 import { customMermaidPlugin } from '../../lib/bytemd-mermaid'
 import { customCopyPlugin } from '../../lib/bytemd-copy'
+import { customTaskTogglePlugin } from '../../lib/bytemd-task-toggle'
 import type { MarkdownContent } from '../../types'
 
 interface ShareMarkdownViewProps {
@@ -13,7 +14,13 @@ interface ShareMarkdownViewProps {
 
 export default function ShareMarkdownView({ content, widthMode = 'wide' }: ShareMarkdownViewProps) {
   const plugins = useMemo(() => {
-    return [gfm(), gemoji(), customMermaidPlugin(), customCopyPlugin()]
+    return [
+      gfm(),
+      gemoji(),
+      customMermaidPlugin(),
+      customCopyPlugin(),
+      customTaskTogglePlugin()
+    ]
   }, [widthMode])
 
   const widthClass = widthMode === 'standard' 

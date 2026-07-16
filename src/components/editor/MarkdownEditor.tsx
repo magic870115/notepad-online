@@ -5,6 +5,7 @@ import gfm from '@bytemd/plugin-gfm'
 import gemoji from '@bytemd/plugin-gemoji'
 import { customMermaidPlugin } from '../../lib/bytemd-mermaid'
 import { customCopyPlugin } from '../../lib/bytemd-copy'
+import { customTaskTogglePlugin, toggleTaskListItem } from '../../lib/bytemd-task-toggle'
 import { useT } from '../../i18n/LocaleContext'
 import type { MarkdownContent } from '../../types'
 
@@ -60,7 +61,15 @@ export default function MarkdownEditor({ content, onSave, readOnly }: MarkdownEd
   const [widthMode, setWidthMode] = useState<'standard' | 'wide' | 'full'>('full')
 
   const plugins = useMemo(() => {
-    return [gfm(), gemoji(), customMermaidPlugin(), customCopyPlugin()]
+    return [
+      gfm(),
+      gemoji(),
+      customMermaidPlugin(),
+      customCopyPlugin(),
+      customTaskTogglePlugin((index) => {
+        setValue((prev) => toggleTaskListItem(prev, index))
+      })
+    ]
   }, [widthMode, isFullPreview, activeTab])
 
   const widthClass = widthMode === 'standard' 

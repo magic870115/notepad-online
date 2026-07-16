@@ -19,11 +19,6 @@ export default function MarkdownEditor({ content, onSave, readOnly }: MarkdownEd
   const { t } = useT()
   const [value, setValue] = useState(content.source)
 
-  // Sync state when active document changes
-  useEffect(() => {
-    setValue(content.source)
-  }, [content])
-
   // Debounced auto-save hook
   useEffect(() => {
     if (readOnly || !onSave) return

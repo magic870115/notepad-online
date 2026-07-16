@@ -15,11 +15,6 @@ export default function TextEditor({ content, onSave, readOnly }: TextEditorProp
   const [widthMode, setWidthMode] = useState<'standard' | 'wide' | 'full'>('wide')
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
-  // Synchronize when active file changes
-  useEffect(() => {
-    setValue(content)
-  }, [content])
-
   // Debounced auto-save on value change
   useEffect(() => {
     if (readOnly || !onSave) return

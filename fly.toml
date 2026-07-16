@@ -9,8 +9,12 @@ primary_region = 'sin'
 [build]
   dockerfile = 'Dockerfile'
 
-[deploy]
-  release_command = 'npx prisma db push'
+# 注意:不要用 `prisma db push` 做自动迁移。
+# 生产 TiDB 的 User/Document 表名是大写,而 schema 用 @@map 映射为小写(为兼容开发 MySQL),
+# db push 会误判为需要删表重建(数据丢失)。本项目的表结构变更统一走手动 DDL(dev + prod 同步执行),
+# 因此这里不设 release_command。若确需自动迁移,先让两库表名大小写与 schema 一致再启用。
+# [deploy]
+#   release_command = 'npx prisma db push'
 
 # Next.js 网页端 V2 规范：自动处理 80 和 443 端口并映射至内部 3000 端口
 [http_service]

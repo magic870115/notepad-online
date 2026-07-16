@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
-import { Search, Menu, Share2, Maximize2, Minimize2, Languages, UserIcon } from 'lucide-react'
+import Link from 'next/link'
+import { Search, Menu, Share2, Maximize2, Minimize2, Languages, UserIcon, Home } from 'lucide-react'
 import { useUser, useClerk } from '@clerk/nextjs'
 import type { Collaborator, FileNode } from '../../types'
 import { useT } from '../../i18n/LocaleContext'
@@ -127,6 +128,21 @@ export default function TopBar({
 
   return (
     <header className="h-12 flex items-center gap-3 px-4 border-b border-nd-border bg-nd-bg select-none shrink-0">
+      {/* Back to home */}
+      <Link
+        href="/"
+        className="
+          p-1.5 -ml-1 rounded-md shrink-0
+          text-nd-text-secondary hover:text-nd-text-primary
+          hover:bg-nd-hover
+          transition-all duration-200 ease-out active:scale-95
+        "
+        aria-label={locale === 'zh' ? '返回首页' : 'Back to home'}
+        title={locale === 'zh' ? '返回首页' : 'Back to home'}
+      >
+        <Home size={17} />
+      </Link>
+
       {/* Mobile menu button */}
       <button
         onClick={onToggleSidebar}

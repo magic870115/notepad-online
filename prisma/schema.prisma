@@ -15,6 +15,14 @@ model User {
   updatedAt DateTime @updatedAt
 
   documents Document[] @relation("Owner")
+
+  categories Category[]
+  todos      Todo[]
+  reminders  Reminder[]
+  events     Event[]
+  templates  Template[]
+
+  @@map("user")
 }
 
 model Document {
@@ -45,6 +53,7 @@ model Document {
   @@index([ownerId])
   @@index([parentId])
   @@index([ownerId, parentId, sortOrder])
+  @@map("document")
 }
 
 enum DocType {
@@ -63,4 +72,96 @@ enum ShareRole {
   VIEWER
   COMMENTER
   EDITOR
+}
+
+// ============================================================
+// 日程管理模块 (待办 / 提醒 / 事件)
+// ============================================================
+
+model Category {
+  id        String     @id @default(cuid())
+  name      String
+  color     String     @default("#6366f1")
+  sortOrder Int        @default(0)
+  ownerId   String
+  owner     User       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  todos     Todo[]
+  reminders Reminder[]
+  events    Event[]
+  createdAt DateTime   @default(now())
+
+  @@index([ownerId])
+  @@map("category")
+}
+
+model Todo {
+  id         String    @id @default(cuid())
+  title      String
+  categoryId String?
+  category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  planStart  DateTime  // 计划开始时刻
+  planEnd    DateTime? // 可选结束(时间段)
+  done       Boolean   @default(false)
+  sortOrder  Int       @default(0)
+  ownerId    String
+  owner      User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([ownerId, planStart])
+  @@index([categoryId])
+  @@map("todo")
+}
+
+model Reminder {
+  id         String    @id @default(cuid())
+  title      String
+  cronExpr   String    // 标准 5 段 cron: 分 时 日 月 周
+  enabled    Boolean   @default(true)
+  categoryId String?
+  category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  webhookUrl String?   // 预留:后续触发出口
+  ownerId    String
+  owner      User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([ownerId, enabled])
+  @@index([categoryId])
+  @@map("reminder")
+}
+
+model Event {
+  id         String    @id @default(cuid())
+  title      String
+  occurredAt DateTime  // 发生时刻
+  log        String?   @db.Text // 可选简单文本日志
+  categoryId String?
+  category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  ownerId    String
+  owner      User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now())
+
+  @@index([ownerId, occurredAt])
+  @@index([categoryId])
+  @@map("event")
+}
+
+model Template {
+  id        String       @id @default(cuid())
+  type      TemplateType // TODO | REMINDER | EVENT
+  name      String
+  payload   Json         // 各类型默认字段快照
+  ownerId   String
+  owner     User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt DateTime     @default(now())
+
+  @@index([ownerId, type])
+  @@map("template")
+}
+
+enum TemplateType {
+  TODO
+  REMINDER
+  EVENT
 }

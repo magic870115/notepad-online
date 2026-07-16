@@ -44,10 +44,11 @@ export function getYearMonths(anchor: Date): Date[] {
 /** 按视图类型平移锚点 */
 export function shiftAnchor(
   anchor: Date,
-  view: 'year' | 'month' | 'week' | 'day',
+  view: 'multiyear' | 'year' | 'month' | 'week' | 'day',
   dir: -1 | 1
 ): Date {
   switch (view) {
+    case 'multiyear':
     case 'year':
       return addYears(anchor, dir)
     case 'month':
@@ -62,9 +63,11 @@ export function shiftAnchor(
 /** 标题栏文案 */
 export function formatAnchorTitle(
   anchor: Date,
-  view: 'year' | 'month' | 'week' | 'day'
+  view: 'multiyear' | 'year' | 'month' | 'week' | 'day'
 ): string {
   switch (view) {
+    case 'multiyear':
+      return '多年规划'
     case 'year':
       return `${anchor.getFullYear()} 年`
     case 'month':

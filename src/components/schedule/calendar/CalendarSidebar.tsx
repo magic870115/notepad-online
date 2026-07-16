@@ -10,7 +10,6 @@ import {
   createTemplate,
   updateTodo,
   updateEvent,
-  updateReminder,
   updateTemplate,
   deleteTodo,
   deleteEvent,
@@ -24,6 +23,7 @@ import {
 import type { DragData } from './dragTypes'
 import { useSchedule } from '../ScheduleContext'
 import { CategorySelect } from '../ui'
+import ReminderEditDialog from '../reminder/ReminderEditDialog'
 import { isValidCron } from '@/lib/schedule/cron'
 import { format } from '@/lib/schedule/date'
 
@@ -47,6 +47,7 @@ function ItemRow({
   editFields,
   categoryId,
   showCategory,
+  onEditClick,
   onSave,
   onDelete,
 }: {
@@ -59,6 +60,7 @@ function ItemRow({
   editFields: { value: string; placeholder: string; mono?: boolean }[]
   categoryId?: string | null
   showCategory?: boolean
+  onEditClick?: () => void
   onSave: (values: string[], categoryId: string | null) => Promise<void>
   onDelete: () => Promise<void>
 }) {
@@ -114,7 +116,7 @@ function ItemRow({
       </div>
       {/* 操作 */}
       <div className="flex shrink-0 items-center opacity-0 transition-opacity group-hover:opacity-100">
-        <button onClick={startEdit} className="flex h-6 w-6 items-center justify-center rounded text-nd-text-tertiary hover:text-nd-accent" aria-label="编辑"><Pencil size={12} /></button>
+        <button onClick={() => (onEditClick ? onEditClick() : startEdit())} className="flex h-6 w-6 items-center justify-center rounded text-nd-text-tertiary hover:text-nd-accent" aria-label="编辑"><Pencil size={12} /></button>
         <button onClick={() => onDelete()} className="flex h-6 w-6 items-center justify-center rounded text-nd-text-tertiary hover:text-red-500" aria-label="删除"><Trash2 size={12} /></button>
       </div>
     </div>
@@ -166,7 +168,7 @@ export default function CalendarSidebar({
       </div>
 
       <p className="border-t border-nd-border px-3 py-2 text-[10px] text-nd-text-tertiary">
-        {tab === 'reminder' ? '提醒由 cron 规则驱动,不支持拖拽改期' : '拖动条目到日历上的某一天'}
+        {tab === 'reminder' ? '拖到日历:一次性提醒改期,周期提醒改到该日期' : '拖动条目到日历上的某一天'}
       </p>
     </div>
   )
@@ -190,7 +192,7 @@ function TodoPanel({ todos, color, onChanged }: { todos: TodoDTO[]; color: (c: s
         <ItemRow
           key={t.id}
           dragId={`side-todo-${t.id}`}
-          dragData={{ source: 'todo', id: t.id, iso: t.planStart, title: t.title, color: color(t.categoryId) }}
+          dragData={{ source: 'todo', id: t.id, iso: t.planStart, title: t.title, color: color(t.categoryId), categoryId: t.categoryId }}
           color={color(t.categoryId)}
           label={`${format(new Date(t.planStart), 'M/d')} ${t.title}`}
           editFields={[{ value: t.title, placeholder: '标题' }]}
@@ -221,7 +223,7 @@ function EventPanel({ events, color, onChanged }: { events: EventDTO[]; color: (
         <ItemRow
           key={e.id}
           dragId={`side-event-${e.id}`}
-          dragData={{ source: 'event', id: e.id, iso: e.occurredAt, title: e.title, color: color(e.categoryId) }}
+          dragData={{ source: 'event', id: e.id, iso: e.occurredAt, title: e.title, color: color(e.categoryId), categoryId: e.categoryId }}
           color={color(e.categoryId)}
           label={`${format(new Date(e.occurredAt), 'M/d')} ${e.title}`}
           editFields={[{ value: e.title, placeholder: '标题' }]}
@@ -235,17 +237,29 @@ function EventPanel({ events, color, onChanged }: { events: EventDTO[]; color: (
   )
 }
 
+function toLocalInput(d: Date) {
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`
+}
+
 /* ---------------- 提醒 ---------------- */
 function ReminderPanel({ reminders, color, onChanged }: { reminders: ReminderDTO[]; color: (c: string | null) => string; onChanged: () => void }) {
   const [title, setTitle] = useState('')
+  const [mode, setMode] = useState<'cron' | 'date'>('cron')
   const [cron, setCron] = useState('0 9 * * *')
+  const [dateVal, setDateVal] = useState(toLocalInput(new Date()))
   const [categoryId, setCategoryId] = useState<string | null>(null)
   const [error, setError] = useState('')
+  const [editing, setEditing] = useState<ReminderDTO | null>(null)
   const add = async () => {
     if (!title.trim()) return
-    if (!isValidCron(cron.trim())) return setError('cron 无效')
+    if (mode === 'cron') {
+      if (!isValidCron(cron.trim())) return setError('cron 无效')
+      await createReminder({ title: title.trim(), cronExpr: cron.trim(), categoryId })
+    } else {
+      await createReminder({ title: title.trim(), remindAt: new Date(dateVal).toISOString(), categoryId })
+    }
     setError('')
-    await createReminder({ title: title.trim(), cronExpr: cron.trim(), categoryId })
     setTitle('')
     onChanged()
   }
@@ -253,33 +267,55 @@ function ReminderPanel({ reminders, color, onChanged }: { reminders: ReminderDTO
     <div className="flex flex-col gap-2">
       <div className="flex flex-col gap-1.5 rounded-lg border border-nd-border bg-nd-bg p-2">
         <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="提醒标题" className="w-full rounded border border-nd-border bg-nd-surface px-2 py-1 text-xs text-nd-text-primary outline-none focus:border-nd-accent" />
+        {/* 模式切换:周期 cron / 指定日期 */}
+        <div className="flex gap-0.5 rounded bg-nd-hover p-0.5">
+          {(['cron', 'date'] as const).map((m) => (
+            <button key={m} onClick={() => setMode(m)} className={`flex-1 rounded py-0.5 text-[11px] font-medium ${mode === m ? 'bg-nd-surface text-nd-text-primary shadow-nd-sm' : 'text-nd-text-secondary'}`}>
+              {m === 'cron' ? '周期' : '指定日期'}
+            </button>
+          ))}
+        </div>
         <div className="flex items-center gap-1">
-          <input value={cron} onChange={(e) => setCron(e.target.value)} placeholder="cron" className="min-w-0 flex-1 rounded border border-nd-border bg-nd-surface px-2 py-1 font-mono text-[11px] text-nd-text-primary outline-none focus:border-nd-accent" />
+          {mode === 'cron' ? (
+            <input value={cron} onChange={(e) => setCron(e.target.value)} placeholder="cron" className="min-w-0 flex-1 rounded border border-nd-border bg-nd-surface px-2 py-1 font-mono text-[11px] text-nd-text-primary outline-none focus:border-nd-accent" />
+          ) : (
+            <input type="datetime-local" value={dateVal} onChange={(e) => setDateVal(e.target.value)} className="min-w-0 flex-1 rounded border border-nd-border bg-nd-surface px-2 py-1 text-[11px] text-nd-text-primary outline-none focus:border-nd-accent" />
+          )}
           <button onClick={add} className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-nd-accent text-white hover:bg-nd-accent-hover"><Plus size={14} /></button>
         </div>
         <CategorySelect value={categoryId} onChange={setCategoryId} className="w-full" />
         {error && <p className="text-[10px] text-red-500">{error}</p>}
       </div>
-      {reminders.length === 0 ? <Empty /> : reminders.map((r) => (
-        <ItemRow
-          key={r.id}
-          dragId={`side-rem-${r.id}`}
-          dragData={{ source: 'todo', id: r.id, iso: r.createdAt, title: r.title, color: color(r.categoryId) }}
-          disabled
-          color={color(r.categoryId)}
-          label={`${r.title} · ${r.cronExpr}`}
-          editFields={[{ value: r.title, placeholder: '标题' }, { value: r.cronExpr, placeholder: 'cron', mono: true }]}
-          categoryId={r.categoryId}
-          showCategory
-          onSave={async ([title, cronExpr], catId) => {
-            if (!title.trim()) return
-            if (!isValidCron(cronExpr.trim())) return
-            await updateReminder(r.id, { title: title.trim(), cronExpr: cronExpr.trim(), categoryId: catId })
-            onChanged()
-          }}
-          onDelete={async () => { await deleteReminder(r.id); onChanged() }}
+      {reminders.length === 0 ? <Empty /> : reminders.map((r) => {
+        const oneTime = !!r.remindAt
+        return (
+          <ItemRow
+            key={r.id}
+            dragId={`side-rem-${r.id}`}
+            // 一次性提醒拖动=改期;周期提醒拖动=把 cron 月/日调整到落点
+            dragData={oneTime
+              ? { source: 'reminder', id: r.id, iso: r.remindAt!, title: r.title, color: color(r.categoryId), categoryId: r.categoryId }
+              : { source: 'reminderCron', id: r.id, cronExpr: r.cronExpr ?? '0 9 * * *', title: r.title, color: color(r.categoryId), categoryId: r.categoryId }}
+            color={color(r.categoryId)}
+            label={oneTime ? `${format(new Date(r.remindAt!), 'M/d HH:mm')} ${r.title}` : `${r.title} · ${r.cronExpr}`}
+            editFields={oneTime
+              ? [{ value: r.title, placeholder: '标题' }]
+              : [{ value: r.title, placeholder: '标题' }, { value: r.cronExpr ?? '', placeholder: 'cron', mono: true }]}
+            categoryId={r.categoryId}
+            showCategory
+            onEditClick={() => setEditing(r)}
+            onSave={async () => { /* 由弹框处理 */ }}
+            onDelete={async () => { await deleteReminder(r.id); onChanged() }}
+          />
+        )
+      })}
+      {editing && (
+        <ReminderEditDialog
+          reminder={editing}
+          onClose={() => setEditing(null)}
+          onSaved={onChanged}
         />
-      ))}
+      )}
     </div>
   )
 }

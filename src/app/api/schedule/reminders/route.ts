@@ -30,15 +30,22 @@ export async function POST(req: Request) {
 
     const body = await req.json().catch(() => null)
     const title = typeof body?.title === "string" ? body.title.trim() : ""
-    const cronExpr = typeof body?.cronExpr === "string" ? body.cronExpr.trim() : ""
     if (!title) return NextResponse.json({ error: "title is required" }, { status: 400 })
-    if (!cronExpr || !isValidCron(cronExpr))
-      return NextResponse.json({ error: "无效的 cron 表达式" }, { status: 400 })
+
+    // 二选一:一次性日期 remindAt,或周期 cronExpr
+    const cronExpr = typeof body?.cronExpr === "string" ? body.cronExpr.trim() : ""
+    const hasRemindAt = Boolean(body?.remindAt)
+    if (hasRemindAt) {
+      // 一次性提醒
+    } else if (!cronExpr || !isValidCron(cronExpr)) {
+      return NextResponse.json({ error: "请提供有效的 cron 表达式或提醒日期" }, { status: 400 })
+    }
 
     const reminder = await db.reminder.create({
       data: {
         title,
-        cronExpr,
+        cronExpr: hasRemindAt ? null : cronExpr,
+        remindAt: hasRemindAt ? new Date(body.remindAt) : null,
         enabled: body?.enabled === undefined ? true : Boolean(body.enabled),
         categoryId: body?.categoryId || null,
         webhookUrl: typeof body?.webhookUrl === "string" && body.webhookUrl.trim() ? body.webhookUrl.trim() : null,

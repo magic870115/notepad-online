@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 import { auth } from "@clerk/nextjs/server"
 import { db } from "@/lib/db"
-import { computeRunsInRange } from "@/lib/schedule/cron"
+import { computeRunsInRange, runDateKeyTime } from "@/lib/schedule/cron"
 
 // GET /api/schedule/calendar?from&to
 // 聚合待办 + 事件 + 提醒(在区间内展开的触发实例),供日历叠加渲染。
@@ -30,8 +30,25 @@ export async function GET(req: Request) {
       db.reminder.findMany({ where: { ownerId: userId, enabled: true } }),
     ])
 
-    // 将启用中的提醒在区间内展开为触发实例
-    const reminderInstances = reminders.flatMap((r) => {
+    const p = (n: number) => String(n).padStart(2, "0")
+    type RInst = { reminderId: string; title: string; categoryId: string | null; dateKey: string; time: string; id?: string; iso?: string; cron?: string }
+    const reminderInstances = reminders.flatMap((r): RInst[] => {
+      // 一次性提醒:落在区间内则作为可拖动实例(带 id + iso)
+      if (r.remindAt) {
+        if (r.remindAt < from || r.remindAt > to) return []
+        const d = r.remindAt
+        return [{
+          reminderId: r.id,
+          title: r.title,
+          categoryId: r.categoryId,
+          dateKey: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`,
+          time: `${p(d.getHours())}:${p(d.getMinutes())}`,
+          id: r.id,
+          iso: r.remindAt.toISOString(),
+        }]
+      }
+      // 周期提醒:按 cron 在区间内展开(不可拖动改期)
+      if (!r.cronExpr) return []
       let runs: Date[] = []
       try {
         runs = computeRunsInRange(r.cronExpr, from, to)
@@ -39,11 +56,10 @@ export async function GET(req: Request) {
         runs = []
       }
       return runs.map((d) => {
-        // d 的 UTC 字段即为目标时区墙钟,直接取出为干净的日期键与时间
-        const p = (n: number) => String(n).padStart(2, "0")
-        const dateKey = `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())}`
-        const time = `${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`
-        return { reminderId: r.id, title: r.title, categoryId: r.categoryId, dateKey, time }
+        // toDate() 是真实 UTC 瞬间,按目标时区取墙钟日期/时间
+        const { dateKey, time } = runDateKeyTime(d)
+        // 带 id + cron:客户端可拖动以调整 cron 段
+        return { reminderId: r.id, title: r.title, categoryId: r.categoryId, dateKey, time, id: r.id, cron: r.cronExpr ?? undefined }
       })
     })
 

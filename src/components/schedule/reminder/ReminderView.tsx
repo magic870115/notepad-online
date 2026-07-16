@@ -11,8 +11,14 @@ import {
   type ReminderDTO,
 } from '../api'
 import { CategoryBadge, CategorySelect } from '../ui'
-import CronVisualizer from './CronVisualizer'
+import CronBuilder from './CronBuilder'
 import { describeCron, computeNextRuns, formatRun, isValidCron } from '@/lib/schedule/cron'
+import { format } from '@/lib/schedule/date'
+
+function toLocalInput(d: Date) {
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`
+}
 
 export default function ReminderView() {
   const [reminders, setReminders] = useState<ReminderDTO[]>([])
@@ -20,7 +26,9 @@ export default function ReminderView() {
   const [showForm, setShowForm] = useState(false)
 
   const [title, setTitle] = useState('')
+  const [mode, setMode] = useState<'cron' | 'date'>('cron')
   const [cronExpr, setCronExpr] = useState('0/30 9-18 * * 1-5')
+  const [remindAt, setRemindAt] = useState(toLocalInput(new Date()))
   const [categoryId, setCategoryId] = useState<string | null>(null)
   const [webhookUrl, setWebhookUrl] = useState('')
   const [error, setError] = useState('')
@@ -39,12 +47,14 @@ export default function ReminderView() {
 
   const add = async () => {
     if (!title.trim()) return setError('请填写标题')
-    if (!isValidCron(cronExpr.trim())) return setError('无效的 cron 表达式')
+    if (mode === 'cron' && !isValidCron(cronExpr.trim())) return setError('无效的 cron 表达式')
     setError('')
     try {
       await createReminder({
         title: title.trim(),
-        cronExpr: cronExpr.trim(),
+        ...(mode === 'cron'
+          ? { cronExpr: cronExpr.trim() }
+          : { remindAt: new Date(remindAt).toISOString() }),
         categoryId,
         webhookUrl: webhookUrl.trim() || null,
       })
@@ -95,7 +105,24 @@ export default function ReminderView() {
             placeholder="提醒标题,如「喝水提醒」"
             className="mb-3 w-full rounded-lg border border-nd-border bg-nd-bg px-3 py-2 text-sm text-nd-text-primary outline-none focus:border-nd-accent"
           />
-          <CronVisualizer value={cronExpr} onChange={setCronExpr} />
+          {/* 模式:周期 cron / 指定日期 */}
+          <div className="mb-3 flex gap-1 rounded-lg bg-nd-hover p-0.5">
+            {(['cron', 'date'] as const).map((m) => (
+              <button key={m} onClick={() => setMode(m)} className={`flex-1 rounded-md py-1 text-xs font-medium transition-colors ${mode === m ? 'bg-nd-surface text-nd-text-primary shadow-nd-sm' : 'text-nd-text-secondary'}`}>
+                {m === 'cron' ? '周期(cron)' : '指定日期'}
+              </button>
+            ))}
+          </div>
+          {mode === 'cron' ? (
+            <CronBuilder value={cronExpr} onChange={setCronExpr} />
+          ) : (
+            <input
+              type="datetime-local"
+              value={remindAt}
+              onChange={(e) => setRemindAt(e.target.value)}
+              className="w-full rounded-lg border border-nd-border bg-nd-bg px-3 py-2 text-sm text-nd-text-primary outline-none focus:border-nd-accent"
+            />
+          )}
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <CategorySelect value={categoryId} onChange={setCategoryId} />
             <input
@@ -124,8 +151,9 @@ export default function ReminderView() {
       ) : (
         <ul className="flex flex-col gap-2">
           {reminders.map((r) => {
-            const valid = isValidCron(r.cronExpr)
-            const next = valid ? computeNextRuns(r.cronExpr, 1)[0] : null
+            const oneTime = !!r.remindAt
+            const valid = !oneTime && !!r.cronExpr && isValidCron(r.cronExpr)
+            const next = valid && r.cronExpr ? computeNextRuns(r.cronExpr, 1)[0] : null
             return (
               <li key={r.id} className="group rounded-xl border border-nd-border bg-nd-surface p-3">
                 <div className="flex items-start gap-3">
@@ -144,11 +172,20 @@ export default function ReminderView() {
                       </p>
                       <CategoryBadge categoryId={r.categoryId} />
                     </div>
-                    <p className="mt-0.5 font-mono text-[11px] text-nd-text-tertiary">{r.cronExpr}</p>
-                    <p className="mt-0.5 text-[11px] text-nd-text-secondary">
-                      {valid ? describeCron(r.cronExpr) : '无效表达式'}
-                      {next && <span className="text-nd-text-tertiary"> · 下次 {formatRun(next)}</span>}
-                    </p>
+                    {oneTime ? (
+                      <p className="mt-0.5 text-[11px] text-nd-text-secondary">
+                        <span className="text-nd-text-tertiary">指定时间 · </span>
+                        {format(new Date(r.remindAt!), 'yyyy/M/d HH:mm')}
+                      </p>
+                    ) : (
+                      <>
+                        <p className="mt-0.5 font-mono text-[11px] text-nd-text-tertiary">{r.cronExpr}</p>
+                        <p className="mt-0.5 text-[11px] text-nd-text-secondary">
+                          {valid && r.cronExpr ? describeCron(r.cronExpr) : '无效表达式'}
+                          {next && <span className="text-nd-text-tertiary"> · 下次 {formatRun(next)}</span>}
+                        </p>
+                      </>
+                    )}
                   </div>
                   <div className="flex shrink-0 items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
                     <button onClick={() => fire(r.id)} className="rounded p-1 text-nd-text-tertiary hover:text-nd-accent" title="手动触发一次">

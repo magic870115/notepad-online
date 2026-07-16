@@ -4,8 +4,10 @@ import type { TemplateDTO } from '../api'
 // title/color 供 DragOverlay 悬浮预览显示
 export type DragData =
   | { source: 'template'; template: TemplateDTO }
-  | { source: 'todo'; id: string; iso: string; title: string; color: string }
-  | { source: 'event'; id: string; iso: string; title: string; color: string }
+  | { source: 'todo'; id: string; iso: string; title: string; color: string; categoryId: string | null }
+  | { source: 'event'; id: string; iso: string; title: string; color: string; categoryId: string | null }
+  | { source: 'reminder'; id: string; iso: string; title: string; color: string; categoryId: string | null }
+  | { source: 'reminderCron'; id: string; cronExpr: string; title: string; color: string; categoryId: string | null }
 
 export type DropData = { dateKey: string; hour?: number }
 

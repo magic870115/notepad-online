@@ -18,10 +18,17 @@ export async function PATCH(
 
     const data: Prisma.ReminderUncheckedUpdateManyInput = {}
     if (typeof body?.title === "string" && body.title.trim()) data.title = body.title.trim()
+    // 切到周期模式:设 cronExpr、清 remindAt
     if (typeof body?.cronExpr === "string" && body.cronExpr.trim()) {
       if (!isValidCron(body.cronExpr.trim()))
         return NextResponse.json({ error: "无效的 cron 表达式" }, { status: 400 })
       data.cronExpr = body.cronExpr.trim()
+      data.remindAt = null
+    }
+    // 切到一次性 / 拖动改期:设 remindAt、清 cronExpr
+    if ("remindAt" in (body ?? {}) && body.remindAt) {
+      data.remindAt = new Date(body.remindAt)
+      data.cronExpr = null
     }
     if (typeof body?.enabled === "boolean") data.enabled = body.enabled
     if ("categoryId" in (body ?? {})) data.categoryId = body.categoryId || null

@@ -21,6 +21,7 @@ model User {
   reminders  Reminder[]
   events     Event[]
   templates  Template[]
+  goals      Goal[]
 
   @@map("user")
 }
@@ -88,6 +89,7 @@ model Category {
   todos     Todo[]
   reminders Reminder[]
   events    Event[]
+  goals     Goal[]
   createdAt DateTime   @default(now())
 
   @@index([ownerId])
@@ -116,7 +118,8 @@ model Todo {
 model Reminder {
   id         String    @id @default(cuid())
   title      String
-  cronExpr   String    // 标准 5 段 cron: 分 时 日 月 周
+  cronExpr   String?   // 周期提醒:标准 5 段 cron(与 remindAt 二选一)
+  remindAt   DateTime? // 一次性提醒:具体时刻(与 cronExpr 二选一,可拖动改期)
   enabled    Boolean   @default(true)
   categoryId String?
   category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
@@ -164,4 +167,28 @@ enum TemplateType {
   TODO
   REMINDER
   EVENT
+}
+
+model Goal {
+  id          String    @id @default(cuid())
+  title       String
+  startAt     DateTime  // 目标起始
+  endAt       DateTime  // 目标结束(里程碑时 = startAt)
+  isMilestone Boolean   @default(false)
+  progress    Int       @default(0) // 0-100
+  categoryId  String?
+  category    Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  parentId    String?   // 层级:五年目标 → 年度目标
+  parent      Goal?     @relation("SubGoals", fields: [parentId], references: [id], onDelete: SetNull)
+  children    Goal[]    @relation("SubGoals")
+  sortOrder   Int       @default(0)
+  ownerId     String
+  owner       User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([ownerId, startAt])
+  @@index([categoryId])
+  @@index([parentId])
+  @@map("goal")
 }

@@ -32,7 +32,8 @@ export interface EventDTO {
 export interface ReminderDTO {
   id: string
   title: string
-  cronExpr: string
+  cronExpr: string | null
+  remindAt: string | null
   enabled: boolean
   categoryId: string | null
   webhookUrl: string | null
@@ -50,10 +51,24 @@ export interface TemplateDTO {
   createdAt: string
 }
 
+export interface GoalDTO {
+  id: string
+  title: string
+  startAt: string
+  endAt: string
+  isMilestone: boolean
+  progress: number
+  categoryId: string | null
+  parentId: string | null
+  sortOrder: number
+  createdAt: string
+  updatedAt: string
+}
+
 export interface CalendarData {
   todos: TodoDTO[]
   events: EventDTO[]
-  reminderInstances: { reminderId: string; title: string; categoryId: string | null; dateKey: string; time: string }[]
+  reminderInstances: { reminderId: string; title: string; categoryId: string | null; dateKey: string; time: string; id?: string; iso?: string; cron?: string }[]
 }
 
 async function req<T>(url: string, init?: RequestInit): Promise<T> {
@@ -102,7 +117,7 @@ export const deleteEvent = (id: string) => req(`/api/schedule/events/${id}`, { m
 
 // Reminders
 export const listReminders = () => req<{ reminders: ReminderDTO[] }>('/api/schedule/reminders').then((r) => r.reminders)
-export const createReminder = (data: { title: string; cronExpr: string; enabled?: boolean; categoryId?: string | null; webhookUrl?: string | null }) =>
+export const createReminder = (data: { title: string; cronExpr?: string | null; remindAt?: string | null; enabled?: boolean; categoryId?: string | null; webhookUrl?: string | null }) =>
   req<{ reminder: ReminderDTO }>('/api/schedule/reminders', { method: 'POST', body: JSON.stringify(data) }).then((r) => r.reminder)
 export const updateReminder = (id: string, data: Partial<ReminderDTO>) =>
   req<{ reminder: ReminderDTO }>(`/api/schedule/reminders/${id}`, { method: 'PATCH', body: JSON.stringify(data) }).then((r) => r.reminder)
@@ -121,3 +136,14 @@ export const deleteTemplate = (id: string) => req(`/api/schedule/templates/${id}
 // Calendar
 export const getCalendar = (from: string, to: string) =>
   req<CalendarData>(`/api/schedule/calendar?from=${from}&to=${to}`)
+
+// Goals
+export const listGoals = (q?: { from?: string; to?: string }) => {
+  const p = new URLSearchParams(q as Record<string, string>).toString()
+  return req<{ goals: GoalDTO[] }>(`/api/schedule/goals${p ? `?${p}` : ''}`).then((r) => r.goals)
+}
+export const createGoal = (data: { title: string; startAt: string; endAt?: string; isMilestone?: boolean; progress?: number; categoryId?: string | null; parentId?: string | null }) =>
+  req<{ goal: GoalDTO }>('/api/schedule/goals', { method: 'POST', body: JSON.stringify(data) }).then((r) => r.goal)
+export const updateGoal = (id: string, data: Partial<GoalDTO>) =>
+  req<{ goal: GoalDTO }>(`/api/schedule/goals/${id}`, { method: 'PATCH', body: JSON.stringify(data) }).then((r) => r.goal)
+export const deleteGoal = (id: string) => req(`/api/schedule/goals/${id}`, { method: 'DELETE' })

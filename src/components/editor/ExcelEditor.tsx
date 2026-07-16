@@ -62,14 +62,6 @@ export default function ExcelEditor({ content, onSave, readOnly }: ExcelEditorPr
   const editInputRef = useRef<HTMLInputElement>(null)
   const formulaInputRef = useRef<HTMLInputElement>(null)
 
-  // Synchronize state when the active document content changes
-  useEffect(() => {
-    setHeaders([...content.headers])
-    setRows(content.rows.map(row => [...row]))
-    setSelectedCell(null)
-    setEditingCell(null)
-  }, [content])
-
   // Focus input when editing starts
   useEffect(() => {
     if (editingCell && editInputRef.current) {

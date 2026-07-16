@@ -42,13 +42,13 @@ export default function DynamicEditor({
       )
     case 'excel':
       if (content.type !== 'excel') return null
-      return <ExcelEditor content={content.content} onSave={onSave} readOnly={readOnly} />
+      return <ExcelEditor key={documentId} content={content.content} onSave={onSave} readOnly={readOnly} />
     case 'markdown':
       if (content.type !== 'markdown') return null
-      return <MarkdownEditor content={content.content} onSave={onSave} readOnly={readOnly} />
+      return <MarkdownEditor key={documentId} content={content.content} onSave={onSave} readOnly={readOnly} />
     case 'text':
       if (content.type !== 'text') return null
-      return <TextEditor content={content.content} onSave={onSave} readOnly={readOnly} />
+      return <TextEditor key={documentId} content={content.content} onSave={onSave} readOnly={readOnly} />
     default:
       return null
   }

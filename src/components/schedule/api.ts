@@ -5,7 +5,30 @@ export interface CategoryDTO {
   name: string
   color: string
   sortOrder: number
+  parentId: string | null
+  activeStart: string | null
+  activeEnd: string | null
+  cadence: 'week' | 'month' | null
   createdAt: string
+}
+
+export interface BlockDTO {
+  id: string
+  title: string
+  recurType: 'once' | 'weekly' | 'monthly'
+  startAt: string | null
+  weekdays: string | null
+  dayOfMonth: number | null
+  startMinute: number | null
+  durationMin: number
+  checkable: boolean
+  color: string | null
+  categoryId: string | null
+  templateId: string | null
+  sortOrder: number
+  completions?: { date: string }[]
+  createdAt: string
+  updatedAt: string
 }
 
 export interface TodoDTO {
@@ -41,7 +64,7 @@ export interface ReminderDTO {
   updatedAt: string
 }
 
-export type TemplateType = 'TODO' | 'REMINDER' | 'EVENT'
+export type TemplateType = 'TODO' | 'REMINDER' | 'EVENT' | 'BLOCK'
 
 export interface TemplateDTO {
   id: string
@@ -69,6 +92,7 @@ export interface CalendarData {
   todos: TodoDTO[]
   events: EventDTO[]
   reminderInstances: { reminderId: string; title: string; categoryId: string | null; dateKey: string; time: string; id?: string; iso?: string; cron?: string }[]
+  blockInstances: { blockId: string; title: string; categoryId: string | null; color: string | null; dateKey: string; startMinute: number; durationMin: number; checkable: boolean; done: boolean; recurType: string; weekdays: string | null }[]
 }
 
 async function req<T>(url: string, init?: RequestInit): Promise<T> {
@@ -85,9 +109,10 @@ async function req<T>(url: string, init?: RequestInit): Promise<T> {
 
 // Categories
 export const listCategories = () => req<{ categories: CategoryDTO[] }>('/api/schedule/categories').then((r) => r.categories)
-export const createCategory = (data: { name: string; color?: string }) =>
+type CategoryInput = { name?: string; color?: string; parentId?: string | null; activeStart?: string | null; activeEnd?: string | null; cadence?: 'week' | 'month' | null }
+export const createCategory = (data: CategoryInput & { name: string }) =>
   req<{ category: CategoryDTO }>('/api/schedule/categories', { method: 'POST', body: JSON.stringify(data) }).then((r) => r.category)
-export const updateCategory = (id: string, data: { name?: string; color?: string }) =>
+export const updateCategory = (id: string, data: CategoryInput) =>
   req(`/api/schedule/categories/${id}`, { method: 'PATCH', body: JSON.stringify(data) })
 export const deleteCategory = (id: string) => req(`/api/schedule/categories/${id}`, { method: 'DELETE' })
 export const reorderCategories = (ids: string[]) =>
@@ -147,3 +172,14 @@ export const createGoal = (data: { title: string; startAt: string; endAt?: strin
 export const updateGoal = (id: string, data: Partial<GoalDTO>) =>
   req<{ goal: GoalDTO }>(`/api/schedule/goals/${id}`, { method: 'PATCH', body: JSON.stringify(data) }).then((r) => r.goal)
 export const deleteGoal = (id: string) => req(`/api/schedule/goals/${id}`, { method: 'DELETE' })
+
+// Blocks(重复块)
+export const listBlocks = (categoryId?: string) =>
+  req<{ blocks: BlockDTO[] }>(`/api/schedule/blocks${categoryId ? `?categoryId=${categoryId}` : ''}`).then((r) => r.blocks)
+export const createBlock = (data: Partial<BlockDTO> & { title: string; recurType: BlockDTO['recurType'] }) =>
+  req<{ block: BlockDTO }>('/api/schedule/blocks', { method: 'POST', body: JSON.stringify(data) }).then((r) => r.block)
+export const updateBlock = (id: string, data: Partial<BlockDTO>) =>
+  req<{ block: BlockDTO }>(`/api/schedule/blocks/${id}`, { method: 'PATCH', body: JSON.stringify(data) }).then((r) => r.block)
+export const deleteBlock = (id: string) => req(`/api/schedule/blocks/${id}`, { method: 'DELETE' })
+export const checkBlock = (id: string, date: string) =>
+  req<{ done: boolean }>(`/api/schedule/blocks/${id}/check`, { method: 'POST', body: JSON.stringify({ date }) })

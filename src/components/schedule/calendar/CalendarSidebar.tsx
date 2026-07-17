@@ -136,9 +136,16 @@ export default function CalendarSidebar({
   templates: TemplateDTO[]
   onChanged: () => void
 }) {
-  const { categoryMap } = useSchedule()
+  const { categoryMap, categories } = useSchedule()
   const [tab, setTab] = useState<Tab>('todo')
+  const [catFilter, setCatFilter] = useState<string | null>(null)
   const color = (cid: string | null) => (cid && categoryMap[cid] ? categoryMap[cid].color : 'var(--color-accent)')
+
+  const fc = (cid: string | null) => !catFilter || cid === catFilter
+  const fTodos = todos.filter((t) => fc(t.categoryId))
+  const fEvents = events.filter((e) => fc(e.categoryId))
+  const fReminders = reminders.filter((r) => fc(r.categoryId))
+  const fTemplates = templates.filter((t) => fc((t.payload as { categoryId?: string | null })?.categoryId ?? null))
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -159,12 +166,35 @@ export default function CalendarSidebar({
         ))}
       </div>
 
+      {/* 分类过滤:前 3 个 chip + 其余下拉 */}
+      {categories.length > 0 && (
+        <div className="flex items-center gap-1 overflow-x-auto border-b border-nd-border px-2 py-1.5">
+          <button onClick={() => setCatFilter(null)} className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-medium ${!catFilter ? 'bg-nd-accent-muted text-nd-accent' : 'text-nd-text-secondary hover:bg-nd-hover'}`}>全部</button>
+          {categories.slice(0, 3).map((c) => (
+            <button key={c.id} onClick={() => setCatFilter(catFilter === c.id ? null : c.id)} className={`flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] ${catFilter === c.id ? 'border-nd-accent bg-nd-accent-muted text-nd-accent' : 'border-nd-border text-nd-text-secondary hover:bg-nd-hover'}`}>
+              <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: c.color }} />
+              {c.name}
+            </button>
+          ))}
+          {categories.length > 3 && (
+            <select
+              value={categories.slice(3).some((c) => c.id === catFilter) ? (catFilter ?? '') : ''}
+              onChange={(e) => setCatFilter(e.target.value || null)}
+              className="shrink-0 rounded-md border border-nd-border bg-nd-surface px-1 py-0.5 text-[11px] text-nd-text-primary outline-none focus:border-nd-accent"
+            >
+              <option value="">更多</option>
+              {categories.slice(3).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          )}
+        </div>
+      )}
+
       {/* 内容区 */}
       <div className="min-h-0 flex-1 overflow-y-auto p-3">
-        {tab === 'todo' && <TodoPanel todos={todos} color={color} onChanged={onChanged} />}
-        {tab === 'event' && <EventPanel events={events} color={color} onChanged={onChanged} />}
-        {tab === 'reminder' && <ReminderPanel reminders={reminders} color={color} onChanged={onChanged} />}
-        {tab === 'template' && <TemplatePanel templates={templates} onChanged={onChanged} />}
+        {tab === 'todo' && <TodoPanel todos={fTodos} color={color} onChanged={onChanged} />}
+        {tab === 'event' && <EventPanel events={fEvents} color={color} onChanged={onChanged} />}
+        {tab === 'reminder' && <ReminderPanel reminders={fReminders} color={color} onChanged={onChanged} />}
+        {tab === 'template' && <TemplatePanel templates={fTemplates} onChanged={onChanged} />}
       </div>
 
       <p className="border-t border-nd-border px-3 py-2 text-[10px] text-nd-text-tertiary">
@@ -323,37 +353,45 @@ function ReminderPanel({ reminders, color, onChanged }: { reminders: ReminderDTO
 /* ---------------- 模板 ---------------- */
 function TemplatePanel({ templates, onChanged }: { templates: TemplateDTO[]; onChanged: () => void }) {
   const [name, setName] = useState('')
-  const [type, setType] = useState<'TODO' | 'EVENT'>('TODO')
+  const [type, setType] = useState<'TODO' | 'EVENT' | 'BLOCK'>('BLOCK')
+  const [dur, setDur] = useState(45)
+  const [categoryId, setCategoryId] = useState<string | null>(null)
   const add = async () => {
     if (!name.trim()) return
-    await createTemplate({ type, name: name.trim(), payload: { title: name.trim(), categoryId: null } })
+    const payload: Record<string, unknown> = { title: name.trim(), categoryId }
+    if (type === 'BLOCK') payload.durationMin = dur
+    await createTemplate({ type, name: name.trim(), payload })
     setName('')
     onChanged()
   }
-  const dragTemplates = templates.filter((t) => t.type === 'TODO' || t.type === 'EVENT')
+  const dragTemplates = templates.filter((t) => t.type === 'TODO' || t.type === 'EVENT' || t.type === 'BLOCK')
+  const tagOf = (t: 'TODO' | 'EVENT' | 'BLOCK') => (t === 'TODO' ? '待办' : t === 'EVENT' ? '事件' : '计划')
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-col gap-1.5 rounded-lg border border-nd-border bg-nd-bg p-2">
         <div className="flex gap-0.5 rounded bg-nd-hover p-0.5">
-          {(['TODO', 'EVENT'] as const).map((t) => (
+          {(['BLOCK', 'TODO', 'EVENT'] as const).map((t) => (
             <button key={t} onClick={() => setType(t)} className={`flex-1 rounded py-0.5 text-[11px] font-medium ${type === t ? 'bg-nd-surface text-nd-text-primary shadow-nd-sm' : 'text-nd-text-secondary'}`}>
-              {t === 'TODO' ? '待办' : '事件'}
+              {tagOf(t)}
             </button>
           ))}
         </div>
         <div className="flex items-center gap-1">
-          <input value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} placeholder="模板名" className="min-w-0 flex-1 rounded border border-nd-border bg-nd-surface px-2 py-1 text-xs text-nd-text-primary outline-none focus:border-nd-accent" />
+          <input value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} placeholder={type === 'BLOCK' ? '科目/项目名(如 语文)' : '模板名'} className="min-w-0 flex-1 rounded border border-nd-border bg-nd-surface px-2 py-1 text-xs text-nd-text-primary outline-none focus:border-nd-accent" />
+          {type === 'BLOCK' && <input type="number" min={5} step={5} value={dur} onChange={(e) => setDur(Math.max(5, +e.target.value || 5))} className="w-12 rounded border border-nd-border bg-nd-surface px-1 py-1 text-[11px] text-nd-text-primary outline-none focus:border-nd-accent" title="时长(分)" />}
           <button onClick={add} className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-nd-accent text-white hover:bg-nd-accent-hover"><Plus size={14} /></button>
         </div>
+        <CategorySelect value={categoryId} onChange={setCategoryId} className="w-full" />
+        {type === 'BLOCK' && <p className="text-[10px] text-nd-text-tertiary">科目蓝图:拖到周/日视图排课(生成重复块)</p>}
       </div>
-      {dragTemplates.length === 0 ? <Empty text="暂无待办/事件模板" /> : dragTemplates.map((t) => (
+      {dragTemplates.length === 0 ? <Empty text="暂无模板" /> : dragTemplates.map((t) => (
         <ItemRow
           key={t.id}
           dragId={`side-tpl-${t.id}`}
-          dragData={{ source: 'template', template: t }}
+          dragData={t.type === 'BLOCK' ? { source: 'blockTpl', template: t } : { source: 'template', template: t }}
           color="var(--color-accent)"
           label={t.name}
-          tag={t.type === 'TODO' ? '待办' : '事件'}
+          tag={tagOf(t.type as 'TODO' | 'EVENT' | 'BLOCK')}
           editFields={[{ value: t.name, placeholder: '模板名' }]}
           categoryId={(t.payload as { categoryId?: string | null })?.categoryId ?? null}
           showCategory

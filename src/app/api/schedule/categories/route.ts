@@ -50,7 +50,16 @@ export async function POST(req: Request) {
     const sortOrder = (last?.sortOrder ?? -1) + 1
 
     const category = await db.category.create({
-      data: { name, ...(color ? { color } : {}), sortOrder, ownerId: userId },
+      data: {
+        name,
+        ...(color ? { color } : {}),
+        sortOrder,
+        parentId: body?.parentId || null,
+        activeStart: body?.activeStart ? new Date(body.activeStart) : null,
+        activeEnd: body?.activeEnd ? new Date(body.activeEnd) : null,
+        cadence: body?.cadence === "week" || body?.cadence === "month" ? body.cadence : null,
+        ownerId: userId,
+      },
     })
 
     return NextResponse.json({ category }, { status: 201 })

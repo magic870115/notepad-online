@@ -8,6 +8,8 @@ export type DragData =
   | { source: 'event'; id: string; iso: string; title: string; color: string; categoryId: string | null }
   | { source: 'reminder'; id: string; iso: string; title: string; color: string; categoryId: string | null }
   | { source: 'reminderCron'; id: string; cronExpr: string; title: string; color: string; categoryId: string | null }
+  | { source: 'block'; id: string; recurType: string; weekdays: string | null; title: string; color: string; categoryId: string | null }
+  | { source: 'blockTpl'; template: TemplateDTO }
 
 export type DropData = { dateKey: string; hour?: number }
 
@@ -29,4 +31,24 @@ export function dayAtHourISO(dateKey: string, hour: number): string {
 /** 默认落点时刻:某天 09:00 本地时间 */
 export function dayAtNineISO(dateKey: string): string {
   return new Date(`${dateKey}T09:00:00`).toISOString()
+}
+
+/** 拖动重复块到某天(+小时)时的字段变更 */
+export function blockDropPatch(
+  drag: { recurType: string; weekdays: string | null },
+  dateKey: string,
+  hour?: number
+): { startMinute?: number; weekdays?: string; dayOfMonth?: number; startAt?: string } {
+  const [y, m, d] = dateKey.split('-').map(Number)
+  const patch: { startMinute?: number; weekdays?: string; dayOfMonth?: number; startAt?: string } = {}
+  if (hour !== undefined) patch.startMinute = hour * 60
+  if (drag.recurType === 'weekly') {
+    const set = (drag.weekdays ?? '').split(',').filter(Boolean)
+    if (set.length <= 1) patch.weekdays = String(new Date(y, m - 1, d).getDay()) // 单天:改到目标星期;多天:保留
+  } else if (drag.recurType === 'monthly') {
+    patch.dayOfMonth = d
+  } else if (drag.recurType === 'once') {
+    patch.startAt = new Date(y, m - 1, d, hour ?? 9, 0, 0).toISOString()
+  }
+  return patch
 }

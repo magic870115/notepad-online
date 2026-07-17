@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { auth } from "@clerk/nextjs/server"
 import { db } from "@/lib/db"
 import { computeRunsInRange, runDateKeyTime } from "@/lib/schedule/cron"
+import { expandBlock } from "@/lib/schedule/blocks"
 
 // GET /api/schedule/calendar?from&to
 // 聚合待办 + 事件 + 提醒(在区间内展开的触发实例),供日历叠加渲染。
@@ -18,7 +19,7 @@ export async function GET(req: Request) {
     const from = new Date(fromStr)
     const to = new Date(toStr)
 
-    const [todos, events, reminders] = await Promise.all([
+    const [todos, events, reminders, blocks] = await Promise.all([
       db.todo.findMany({
         where: { ownerId: userId, planStart: { gte: from, lte: to } },
         orderBy: { planStart: "asc" },
@@ -28,7 +29,13 @@ export async function GET(req: Request) {
         orderBy: { occurredAt: "asc" },
       }),
       db.reminder.findMany({ where: { ownerId: userId, enabled: true } }),
+      db.block.findMany({
+        where: { ownerId: userId },
+        include: { category: { select: { activeStart: true, activeEnd: true } }, completions: { select: { date: true } } },
+      }),
     ])
+
+    const blockInstances = blocks.flatMap((b) => expandBlock(b, from, to))
 
     const p = (n: number) => String(n).padStart(2, "0")
     type RInst = { reminderId: string; title: string; categoryId: string | null; dateKey: string; time: string; id?: string; iso?: string; cron?: string }
@@ -63,7 +70,7 @@ export async function GET(req: Request) {
       })
     })
 
-    return NextResponse.json({ todos, events, reminderInstances })
+    return NextResponse.json({ todos, events, reminderInstances, blockInstances })
   } catch (error) {
     console.error("GET /api/schedule/calendar error:", error)
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 })

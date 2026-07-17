@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState, useCallback } from 'react'
-import { Plus, Trash2, ListChecks, BellRing, Clock } from 'lucide-react'
+import { Plus, Trash2, ListChecks, BellRing, Clock, CalendarClock } from 'lucide-react'
 import { listTemplates, createTemplate, deleteTemplate, type TemplateDTO, type TemplateType } from '../api'
 import { CategorySelect } from '../ui'
 import { isValidCron } from '@/lib/schedule/cron'
@@ -10,6 +10,7 @@ const TYPE_META: Record<TemplateType, { label: string; icon: typeof ListChecks }
   TODO: { label: '待办', icon: ListChecks },
   EVENT: { label: '事件', icon: Clock },
   REMINDER: { label: '提醒', icon: BellRing },
+  BLOCK: { label: '计划', icon: CalendarClock },
 }
 
 export default function TemplateLibrary() {

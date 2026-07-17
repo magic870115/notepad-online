@@ -22,6 +22,8 @@ model User {
   events     Event[]
   templates  Template[]
   goals      Goal[]
+  blocks     Block[]
+  blockCompletions BlockCompletion[]
 
   @@map("user")
 }
@@ -80,19 +82,27 @@ enum ShareRole {
 // ============================================================
 
 model Category {
-  id        String     @id @default(cuid())
-  name      String
-  color     String     @default("#6366f1")
-  sortOrder Int        @default(0)
-  ownerId   String
-  owner     User       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  todos     Todo[]
-  reminders Reminder[]
-  events    Event[]
-  goals     Goal[]
-  createdAt DateTime   @default(now())
+  id          String     @id @default(cuid())
+  name        String
+  color       String     @default("#6366f1")
+  sortOrder   Int        @default(0)
+  parentId    String?    // 树形分类:课表(顶层) → 三年级课表(计划层)
+  parent      Category?  @relation("SubCategories", fields: [parentId], references: [id], onDelete: SetNull)
+  children    Category[] @relation("SubCategories")
+  activeStart DateTime?  // 有效期(挂在「计划」层)
+  activeEnd   DateTime?
+  cadence     String?    // 默认周期:week | month
+  ownerId     String
+  owner       User       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  todos       Todo[]
+  reminders   Reminder[]
+  events      Event[]
+  goals       Goal[]
+  blocks      Block[]
+  createdAt   DateTime   @default(now())
 
   @@index([ownerId])
+  @@index([parentId])
   @@map("category")
 }
 
@@ -167,6 +177,49 @@ enum TemplateType {
   TODO
   REMINDER
   EVENT
+  BLOCK
+}
+
+// 重复块:课表/饮食/运动等「每周(或每月)重复的计划项」
+model Block {
+  id          String            @id @default(cuid())
+  title       String
+  recurType   String            // once | weekly | monthly
+  startAt     DateTime?         // once:具体时刻
+  weekdays    String?           // weekly:"1,3,5"(0=周日..6=周六)
+  dayOfMonth  Int?              // monthly:几号
+  startMinute Int?              // weekly/monthly:当天分钟数(8:00=480)
+  durationMin Int               @default(60)
+  checkable   Boolean           @default(false)
+  color       String?           // 覆盖色(否则用分类/模板色)
+  categoryId  String?
+  category    Category?         @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  templateId  String?           // 来源蓝图(可空)
+  sortOrder   Int               @default(0)
+  ownerId     String
+  owner       User              @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  completions BlockCompletion[]
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@index([ownerId])
+  @@index([categoryId])
+  @@map("block")
+}
+
+// 打卡:某个重复块在某天已完成(不做统计)
+model BlockCompletion {
+  id        String   @id @default(cuid())
+  blockId   String
+  block     Block    @relation(fields: [blockId], references: [id], onDelete: Cascade)
+  date      String   // yyyy-MM-dd
+  ownerId   String
+  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([blockId, date])
+  @@index([ownerId])
+  @@map("block_completion")
 }
 
 model Goal {

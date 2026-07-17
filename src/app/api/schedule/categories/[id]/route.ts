@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server"
 import { auth } from "@clerk/nextjs/server"
 import { db } from "@/lib/db"
+import type { Prisma } from "@prisma/client"
 
-// PATCH /api/schedule/categories/[id] — 更新分类 { name?, color? }
+// PATCH /api/schedule/categories/[id] — 更新分类 { name?, color?, parentId?, activeStart?, activeEnd?, cadence? }
 export async function PATCH(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -16,9 +17,13 @@ export async function PATCH(
     const { id } = await params
     const body = await req.json().catch(() => null)
 
-    const data: { name?: string; color?: string } = {}
+    const data: Prisma.CategoryUncheckedUpdateManyInput = {}
     if (typeof body?.name === "string" && body.name.trim()) data.name = body.name.trim()
     if (typeof body?.color === "string" && body.color.trim()) data.color = body.color.trim()
+    if ("parentId" in (body ?? {})) data.parentId = body.parentId && body.parentId !== id ? body.parentId : null
+    if ("activeStart" in (body ?? {})) data.activeStart = body.activeStart ? new Date(body.activeStart) : null
+    if ("activeEnd" in (body ?? {})) data.activeEnd = body.activeEnd ? new Date(body.activeEnd) : null
+    if ("cadence" in (body ?? {})) data.cadence = body.cadence === "week" || body.cadence === "month" ? body.cadence : null
     if (Object.keys(data).length === 0) {
       return NextResponse.json({ error: "Nothing to update" }, { status: 400 })
     }

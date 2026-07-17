@@ -210,6 +210,9 @@ export default function CalendarView() {
     return set
   }, [categoryFilter, categories])
 
+  // 供侧栏共用的分类匹配(含向下汇总),与日历筛选联动
+  const catMatch = useCallback((cid: string | null) => !categoryFilter || (cid != null && !!catFilterSet && catFilterSet.has(cid)), [categoryFilter, catFilterSet])
+
   const range = useMemo(() => {
     if (view === 'multiyear') {
       return { start: new Date(myStartYear, 0, 1, 0, 0, 0), end: new Date(myStartYear + myYears - 1, 11, 31, 23, 59, 59) }
@@ -509,7 +512,7 @@ export default function CalendarView() {
           <>
             <div className="absolute inset-0 z-10 bg-black/30 md:hidden" onClick={() => setSidebarOpen(false)} />
             <aside className="absolute inset-y-0 left-0 z-20 flex w-60 max-w-[80vw] shrink-0 flex-col border-r border-nd-border bg-nd-surface md:relative md:z-auto md:max-w-none">
-              <CalendarSidebar todos={todos} events={events} reminders={reminders} templates={templates} onChanged={reloadAll} />
+              <CalendarSidebar todos={todos} events={events} reminders={reminders} templates={templates} onChanged={reloadAll} categoryFilter={categoryFilter} setCategoryFilter={setCategoryFilter} catMatch={catMatch} />
             </aside>
           </>
         )}

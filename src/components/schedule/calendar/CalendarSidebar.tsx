@@ -129,23 +129,28 @@ export default function CalendarSidebar({
   reminders,
   templates,
   onChanged,
+  categoryFilter,
+  setCategoryFilter,
+  catMatch,
 }: {
   todos: TodoDTO[]
   events: EventDTO[]
   reminders: ReminderDTO[]
   templates: TemplateDTO[]
   onChanged: () => void
+  categoryFilter: string | null
+  setCategoryFilter: (v: string | null) => void
+  catMatch: (cid: string | null) => boolean
 }) {
   const { categoryMap, categories } = useSchedule()
   const [tab, setTab] = useState<Tab>('todo')
-  const [catFilter, setCatFilter] = useState<string | null>(null)
   const color = (cid: string | null) => (cid && categoryMap[cid] ? categoryMap[cid].color : 'var(--color-accent)')
 
-  const fc = (cid: string | null) => !catFilter || cid === catFilter
-  const fTodos = todos.filter((t) => fc(t.categoryId))
-  const fEvents = events.filter((e) => fc(e.categoryId))
-  const fReminders = reminders.filter((r) => fc(r.categoryId))
-  const fTemplates = templates.filter((t) => fc((t.payload as { categoryId?: string | null })?.categoryId ?? null))
+  // 与日历筛选联动:用共享的 categoryFilter + 向下汇总匹配
+  const fTodos = todos.filter((t) => catMatch(t.categoryId))
+  const fEvents = events.filter((e) => catMatch(e.categoryId))
+  const fReminders = reminders.filter((r) => catMatch(r.categoryId))
+  const fTemplates = templates.filter((t) => catMatch((t.payload as { categoryId?: string | null })?.categoryId ?? null))
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -166,20 +171,20 @@ export default function CalendarSidebar({
         ))}
       </div>
 
-      {/* 分类过滤:前 3 个 chip + 其余下拉 */}
+      {/* 分类过滤(与日历联动):前 3 个 chip + 其余下拉 */}
       {categories.length > 0 && (
         <div className="flex items-center gap-1 overflow-x-auto border-b border-nd-border px-2 py-1.5">
-          <button onClick={() => setCatFilter(null)} className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-medium ${!catFilter ? 'bg-nd-accent-muted text-nd-accent' : 'text-nd-text-secondary hover:bg-nd-hover'}`}>全部</button>
+          <button onClick={() => setCategoryFilter(null)} className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-medium ${!categoryFilter ? 'bg-nd-accent-muted text-nd-accent' : 'text-nd-text-secondary hover:bg-nd-hover'}`}>全部</button>
           {categories.slice(0, 3).map((c) => (
-            <button key={c.id} onClick={() => setCatFilter(catFilter === c.id ? null : c.id)} className={`flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] ${catFilter === c.id ? 'border-nd-accent bg-nd-accent-muted text-nd-accent' : 'border-nd-border text-nd-text-secondary hover:bg-nd-hover'}`}>
+            <button key={c.id} onClick={() => setCategoryFilter(categoryFilter === c.id ? null : c.id)} className={`flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] ${categoryFilter === c.id ? 'border-nd-accent bg-nd-accent-muted text-nd-accent' : 'border-nd-border text-nd-text-secondary hover:bg-nd-hover'}`}>
               <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: c.color }} />
               {c.name}
             </button>
           ))}
           {categories.length > 3 && (
             <select
-              value={categories.slice(3).some((c) => c.id === catFilter) ? (catFilter ?? '') : ''}
-              onChange={(e) => setCatFilter(e.target.value || null)}
+              value={categories.slice(3).some((c) => c.id === categoryFilter) ? (categoryFilter ?? '') : ''}
+              onChange={(e) => setCategoryFilter(e.target.value || null)}
               className="shrink-0 rounded-md border border-nd-border bg-nd-surface px-1 py-0.5 text-[11px] text-nd-text-primary outline-none focus:border-nd-accent"
             >
               <option value="">更多</option>
@@ -189,12 +194,12 @@ export default function CalendarSidebar({
         </div>
       )}
 
-      {/* 内容区 */}
+      {/* 内容区(新增默认用当前筛选分类,故按 categoryFilter 重挂载) */}
       <div className="min-h-0 flex-1 overflow-y-auto p-3">
-        {tab === 'todo' && <TodoPanel todos={fTodos} color={color} onChanged={onChanged} />}
-        {tab === 'event' && <EventPanel events={fEvents} color={color} onChanged={onChanged} />}
-        {tab === 'reminder' && <ReminderPanel reminders={fReminders} color={color} onChanged={onChanged} />}
-        {tab === 'template' && <TemplatePanel templates={fTemplates} onChanged={onChanged} />}
+        {tab === 'todo' && <TodoPanel key={categoryFilter ?? ''} todos={fTodos} color={color} onChanged={onChanged} defaultCategory={categoryFilter} />}
+        {tab === 'event' && <EventPanel key={categoryFilter ?? ''} events={fEvents} color={color} onChanged={onChanged} defaultCategory={categoryFilter} />}
+        {tab === 'reminder' && <ReminderPanel key={categoryFilter ?? ''} reminders={fReminders} color={color} onChanged={onChanged} defaultCategory={categoryFilter} />}
+        {tab === 'template' && <TemplatePanel key={categoryFilter ?? ''} templates={fTemplates} onChanged={onChanged} defaultCategory={categoryFilter} />}
       </div>
 
       <p className="border-t border-nd-border px-3 py-2 text-[10px] text-nd-text-tertiary">
@@ -205,9 +210,9 @@ export default function CalendarSidebar({
 }
 
 /* ---------------- 待办 ---------------- */
-function TodoPanel({ todos, color, onChanged }: { todos: TodoDTO[]; color: (c: string | null) => string; onChanged: () => void }) {
+function TodoPanel({ todos, color, onChanged, defaultCategory }: { todos: TodoDTO[]; color: (c: string | null) => string; onChanged: () => void; defaultCategory: string | null }) {
   const [title, setTitle] = useState('')
-  const [categoryId, setCategoryId] = useState<string | null>(null)
+  const [categoryId, setCategoryId] = useState<string | null>(defaultCategory)
   const add = async () => {
     if (!title.trim()) return
     const at = new Date(); at.setHours(9, 0, 0, 0)
@@ -237,9 +242,9 @@ function TodoPanel({ todos, color, onChanged }: { todos: TodoDTO[]; color: (c: s
 }
 
 /* ---------------- 事件 ---------------- */
-function EventPanel({ events, color, onChanged }: { events: EventDTO[]; color: (c: string | null) => string; onChanged: () => void }) {
+function EventPanel({ events, color, onChanged, defaultCategory }: { events: EventDTO[]; color: (c: string | null) => string; onChanged: () => void; defaultCategory: string | null }) {
   const [title, setTitle] = useState('')
-  const [categoryId, setCategoryId] = useState<string | null>(null)
+  const [categoryId, setCategoryId] = useState<string | null>(defaultCategory)
   const add = async () => {
     if (!title.trim()) return
     await createEvent({ title: title.trim(), categoryId })
@@ -273,12 +278,12 @@ function toLocalInput(d: Date) {
 }
 
 /* ---------------- 提醒 ---------------- */
-function ReminderPanel({ reminders, color, onChanged }: { reminders: ReminderDTO[]; color: (c: string | null) => string; onChanged: () => void }) {
+function ReminderPanel({ reminders, color, onChanged, defaultCategory }: { reminders: ReminderDTO[]; color: (c: string | null) => string; onChanged: () => void; defaultCategory: string | null }) {
   const [title, setTitle] = useState('')
   const [mode, setMode] = useState<'cron' | 'date'>('cron')
   const [cron, setCron] = useState('0 9 * * *')
   const [dateVal, setDateVal] = useState(toLocalInput(new Date()))
-  const [categoryId, setCategoryId] = useState<string | null>(null)
+  const [categoryId, setCategoryId] = useState<string | null>(defaultCategory)
   const [error, setError] = useState('')
   const [editing, setEditing] = useState<ReminderDTO | null>(null)
   const add = async () => {
@@ -351,11 +356,11 @@ function ReminderPanel({ reminders, color, onChanged }: { reminders: ReminderDTO
 }
 
 /* ---------------- 模板 ---------------- */
-function TemplatePanel({ templates, onChanged }: { templates: TemplateDTO[]; onChanged: () => void }) {
+function TemplatePanel({ templates, onChanged, defaultCategory }: { templates: TemplateDTO[]; onChanged: () => void; defaultCategory: string | null }) {
   const [name, setName] = useState('')
   const [type, setType] = useState<'TODO' | 'EVENT' | 'BLOCK'>('BLOCK')
   const [dur, setDur] = useState(45)
-  const [categoryId, setCategoryId] = useState<string | null>(null)
+  const [categoryId, setCategoryId] = useState<string | null>(defaultCategory)
   const add = async () => {
     if (!name.trim()) return
     const payload: Record<string, unknown> = { title: name.trim(), categoryId }

@@ -211,6 +211,43 @@ export default function WordEditor({
     },
   }, [isCollaborative, provider, readOnly])
 
+  // 自愈:协作同步后若 Yjs 文档为空(如二进制损坏/丢失),用接口 content 重新灌入,
+  // 灌完由协作服务器保存回一份正确的 yDocUpdate 二进制。
+  useEffect(() => {
+    if (!provider || !editor || !isCollaborative || readOnly) return
+    const yDoc = provider.document
+    const seedIfEmpty = () => {
+      if (editor.isDestroyed) return
+      const meta = yDoc.getMap('meta')
+      if (meta.get('seeded')) return
+      if (!editor.isEmpty) { meta.set('seeded', true); return } // 已有内容,标记避免以后误灌
+      // 解包接口包装 { type:'word', content: <doc> };也兼容直接传 doc
+      const inner = content?.type === 'word' ? content.content : content
+      const initial = inner?.type === 'doc'
+        ? inner
+        : {
+            type: 'doc',
+            content: [
+              ...(inner?.title ? [{ type: 'heading', attrs: { level: 1 }, content: [{ type: 'text', text: inner.title }] }] : []),
+              ...((inner?.paragraphs || []) as string[])
+                .filter((p) => p && p.length > 0)
+                .map((p: string) => ({ type: 'paragraph', content: [{ type: 'text', text: p }] })),
+            ],
+          }
+      if (!initial?.content?.length) return
+      try {
+        editor.commands.setContent(initial)
+        meta.set('seeded', true)
+        console.log('[Collab] Yjs 为空,已用 contentJson 自愈初始化')
+      } catch (e) {
+        console.error('[Collab] 自愈初始化失败', e)
+      }
+    }
+    if (provider.isSynced) seedIfEmpty()
+    provider.on('synced', seedIfEmpty)
+    return () => { provider.off('synced', seedIfEmpty) }
+  }, [provider, editor, content, isCollaborative, readOnly])
+
   // Ctrl+S / Cmd+S keydown listener
   useEffect(() => {
     if (readOnly) return
